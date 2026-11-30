@@ -183,13 +183,13 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   let others: Character[] = [];
   let ines: Character | null = null;
   new GLTFLoader().load('/models/xbot.glb', (gltf) => {
-    victim = makeCharacter(gltf, { body: '#1b1b1d', joints: '#6b6f75', helmet: '#f1c40f' });
+    victim = makeCharacter(gltf, { jacket: '#1d1d20', trousers: '#3a3f46', skin: '#b9825e', helmet: '#f1c40f' });
     victim.root.position.set(0, 0, 0.6);
-    sst = makeCharacter(gltf, { body: '#1f9a4a', joints: '#0f5128', helmet: '#ffffff' });
-    ines = makeCharacter(gltf, { body: '#f07f1c', joints: '#7a3a08', helmet: '#ffffff' });
+    sst = makeCharacter(gltf, { jacket: '#1f9a4a', trousers: '#2b3440', skin: '#d9a07a', helmet: '#ffffff' });
+    ines = makeCharacter(gltf, { jacket: '#f07f1c', trousers: '#2b3440', skin: '#e3b08c', helmet: '#ffffff' });
     ines.root.position.set(2.0, 0, -0.4);
     ines.root.rotation.y = -0.8;
-    const chef = makeCharacter(gltf, { body: '#f4f5f6', joints: '#9aa4ac', helmet: '#2a9df4' });
+    const chef = makeCharacter(gltf, { jacket: '#f4f5f6', trousers: '#2b3440', skin: '#8d5a3b', helmet: '#2a9df4' });
     chef.root.position.set(-2.4, 0, 0.4);
     chef.root.rotation.y = 1.5;
     others = [ines, chef];
@@ -199,6 +199,7 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   chair.visible = false;
   scene.add(chair);
   const _hips = new THREE.Vector3();
+  const _spot = new THREE.Vector3();
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 100);
   camera.position.set(...SPOTS.large.pos);
@@ -265,8 +266,9 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
         chair.position.set(_hips.x, Math.min(0, _hips.y - 0.55), _hips.z + 0.02);
       }
       const spot = SST_SPOTS[state.sst];
-      sst.root.position.set(...spot.pos);
-      sst.root.rotation.y = spot.rotY;
+      const k = 1 - Math.exp(-dt * 3);
+      sst.root.position.lerp(_spot.set(...spot.pos), k);
+      sst.root.rotation.y += (spot.rotY - sst.root.rotation.y) * k;
       sst.update(dt);
       sst.setPose(state.sst === 'derriere' ? (acting ? gesture : 'claques') : state.sst === 'genoux' ? 'genoux' : 'ok', t, state.sst === 'derriere' && acting ? bump : 0);
       for (const o of others) o.update(dt);

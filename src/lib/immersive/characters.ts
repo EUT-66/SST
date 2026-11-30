@@ -7,6 +7,9 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux';
 
 const B = (n: string) => `mixamorig${n}`;
+// place des yeux par rapport à l'os de la tête (mètres)
+const EYE_Y = 0.06;
+const EYE_Z = 0.12;
 
 export interface Character {
   root: THREE.Group;
@@ -46,18 +49,78 @@ function aim(bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3)
   bone.updateWorldMatrix(false, true);
 }
 
-export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string; helmet?: string }): Character {
+export interface Outfit {
+  /** Veste / haut de travail : la couleur du rôle. */
+  jacket: string;
+  trousers?: string;
+  skin?: string;
+  helmet?: string;
+}
+
+/**
+ * Matériau qui « habille » le mannequin : peau (tête, cou, mains), veste avec bandes réfléchissantes,
+ * ceinture, pantalon, chaussures de sécurité. Les zones sont repérées sur la pose de référence (en T, en mètres).
+ */
+function outfitMaterial(o: Outfit) {
+  const uniforms = {
+    uJacket: { value: new THREE.Color(o.jacket) },
+    uTrousers: { value: new THREE.Color(o.trousers ?? '#2b3440') },
+    uSkin: { value: new THREE.Color(o.skin ?? '#c98d6a') },
+    uBoots: { value: new THREE.Color('#2a211b') },
+    uStripe: { value: new THREE.Color('#d9dde0') },
+    uTint: { value: new THREE.Color('#3c5fa8') },
+    uTintAmount: { value: 0 },
+  };
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vBind;
+        uniform vec3 uJacket, uTrousers, uSkin, uBoots, uStripe, uTint;
+        uniform float uTintAmount;`,
+      )
+      .replace(
+        'vec4 diffuseColor = vec4( diffuse, opacity );',
+        `float ax = abs(vBind.x);
+        vec3 skin = mix(uSkin, uTint, uTintAmount);
+        vec3 col = uJacket;
+        // bandes réfléchissantes : poitrine, bras, bas du pantalon
+        bool stripe = (vBind.y > 1.12 && vBind.y < 1.16 && ax < 0.25) || (ax > 0.52 && ax < 0.56 && vBind.y > 1.3);
+        if (stripe) col = uStripe;
+        if (vBind.y < 0.99) col = uTrousers;
+        if (vBind.y < 0.99 && vBind.y > 0.95) col = vec3(0.12);            // ceinture
+        if (vBind.y < 0.36 && vBind.y > 0.32) col = uStripe;                // bande au bas du pantalon
+        if (vBind.y < 0.16) col = uBoots;                                   // chaussures de sécurité
+        if (vBind.y > 1.6 || (vBind.y > 1.47 && ax < 0.075) || ax > 0.69) col = skin; // tête, cou, mains
+        vec4 diffuseColor = vec4( col, opacity );`,
+      );
+  };
+  return {
+    material,
+    setTint(c: THREE.Color, amount: number) {
+      uniforms.uTint.value.copy(c);
+      uniforms.uTintAmount.value = amount;
+    },
+  };
+}
+
+export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
   const model = cloneSkinned(gltf.scene) as THREE.Group;
   const root = new THREE.Group();
   root.add(model);
-  const surface = new THREE.MeshStandardMaterial({ color: colors.body, roughness: 0.55, metalness: 0.05 });
-  const joints = new THREE.MeshStandardMaterial({ color: colors.joints, roughness: 0.7 });
+  const outfit = outfitMaterial(colors);
   model.traverse((o) => {
     const m = o as THREE.SkinnedMesh;
     if (!m.isMesh) return;
     m.castShadow = true;
     m.receiveShadow = true;
-    m.material = /Joints/i.test((m.material as THREE.Material).name) ? joints : surface;
+    m.material = outfit.material;
   });
   const bone = (n: string) => model.getObjectByName(B(n))!;
   const hips = bone('Hips');
@@ -85,8 +148,54 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
     helmet.position.set(0, 0.1 * s, 0.01 * s);
     head.add(helmet);
   }
+  {
+    // yeux : donnent un regard au visage
+    model.updateWorldMatrix(true, true);
+    const s = 1 / head.getWorldScale(new THREE.Vector3()).x;
+    const white = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.3 });
+    const iris = new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.2 });
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 8), white);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 10, 6), iris);
+      pupil.position.z = 0.0105;
+      eye.add(pupil);
+      eye.scale.setScalar(s);
+      eye.position.set(side * 0.034 * s, EYE_Y * s, EYE_Z * s);
+      head.add(eye);
+    }
+    // bouche
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 6), new THREE.MeshStandardMaterial({ color: '#5a2a24', roughness: 0.6 }));
+    mouth.scale.set(s, 0.35 * s, 0.5 * s);
+    mouth.position.set(0, (EYE_Y - 0.05) * s, (EYE_Z + 0.008) * s);
+    head.add(mouth);
+  }
 
   const mixer = new THREE.AnimationMixer(model);
+  // transitions fluides : chaque os rejoint progressivement sa nouvelle orientation
+  const bones: THREE.Bone[] = [];
+  model.traverse((o) => (o as THREE.Bone).isBone && bones.push(o as THREE.Bone));
+  let previous: THREE.Quaternion[] | null = null;
+  const prevModelPos = new THREE.Vector3();
+  const prevModelQuat = new THREE.Quaternion();
+  let lastDt = 1 / 60;
+  const smooth = () => {
+    const k = 1 - Math.exp(-lastDt * 7);
+    if (!previous) {
+      previous = bones.map((b) => b.quaternion.clone());
+      prevModelPos.copy(model.position);
+      prevModelQuat.copy(model.quaternion);
+      return;
+    }
+    bones.forEach((b, i) => {
+      previous![i].slerp(b.quaternion, k);
+      b.quaternion.copy(previous![i]);
+    });
+    prevModelPos.lerp(model.position, k);
+    prevModelQuat.slerp(model.quaternion, k);
+    model.position.copy(prevModelPos);
+    model.quaternion.copy(prevModelQuat);
+    model.updateWorldMatrix(true, true);
+  };
   const idle = gltf.animations.find((a) => a.name === 'idle');
   if (idle) mixer.clipAction(idle).play();
 
@@ -107,7 +216,6 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
     }
   };
 
-  const base = new THREE.Color(colors.body);
 
   // point exprimé dans le repère du personnage (au sol, regard vers +z, gauche = +x)
   const rootPoint = (x: number, y: number, z: number) => root.localToWorld(new THREE.Vector3(x, y, z));
@@ -119,10 +227,11 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
     root,
     hips,
     update(dt) {
+      lastDt = dt;
       mixer.update(dt);
     },
     setTint(c, amount) {
-      surface.color.copy(base).lerp(c, amount);
+      outfit.setTint(c, amount);
     },
     setPose(pose, t, bump) {
       model.position.set(0, 0, 0);
@@ -200,8 +309,7 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
           handTo('R', rootPoint(-0.25, 0.7, 0.3), rootPoint(-0.06, 0.3, 0.55));
           break;
       }
-      // les os des hanches ne bougent pas : on garde la référence pour la mise au sol
-      void hips;
+      smooth();
     },
   };
 }
