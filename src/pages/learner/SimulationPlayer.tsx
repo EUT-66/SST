@@ -115,7 +115,7 @@ export default function SimulationPlayer() {
   );
 }
 
-function Ending({ scenarioId, play, outcome, title, text, onRestart, back }: { scenarioId: string; play: PlayState; outcome: ScenarioOutcome; title: string; text: string; onRestart: () => void; back: string }) {
+export function Ending({ scenarioId, play, outcome, title, text, onRestart, back }: { scenarioId: string; play: PlayState; outcome: ScenarioOutcome; title: string; text: string; onRestart: () => void; back: string }) {
   const scenario = SCENARIOS.find((s) => s.id === scenarioId)!;
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const score = playScore(play);
@@ -198,7 +198,7 @@ function Ending({ scenarioId, play, outcome, title, text, onRestart, back }: { s
   );
 }
 
-function Gauge({ health }: { health: number }) {
+export function Gauge({ health }: { health: number }) {
   const color = health >= 7 ? 'bg-sst-500' : health >= 4 ? 'bg-amber-500' : 'bg-red-600';
   const label = health >= 7 ? 'stable' : health >= 4 ? 'préoccupant' : health > 0 ? 'grave' : 'critique';
   return (
@@ -219,7 +219,7 @@ function Gauge({ health }: { health: number }) {
   );
 }
 
-function Phases({ current }: { current: ScenarioPhase }) {
+export function Phases({ current }: { current: ScenarioPhase }) {
   const idx = PHASES.findIndex((p) => p.id === current);
   return (
     <ol className="mb-4 flex gap-1">
@@ -239,7 +239,7 @@ function Phases({ current }: { current: ScenarioPhase }) {
   );
 }
 
-function Shell({ children, back, title }: { children: ReactNode; back: string; title?: string }) {
+export function Shell({ children, back, title }: { children: ReactNode; back: string; title?: string }) {
   const header = useMemo(() => title, [title]);
   return (
     <div className="min-h-screen bg-gradient-to-br from-sst-600 via-sst-700 to-sst-900 px-3 py-4 sm:px-4 sm:py-6">

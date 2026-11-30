@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { ArrowRight, CheckCircle2, HeartPulse, Play } from 'lucide-react';
+import { ArrowRight, Box, CheckCircle2, HeartPulse, Play } from 'lucide-react';
+import { IMMERSIVE } from '../../lib/immersive/staging';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SCENARIOS } from '../../data/scenarios';
@@ -53,6 +54,11 @@ export default function SimulationsPage() {
                   </span>
                   <ArrowRight className="h-5 w-5 shrink-0 text-sst-600" />
                 </Link>
+                {s.id in IMMERSIVE && (
+                  <Link to={`/simulations/${s.id}/3d${query ? `?${query}` : ''}`} className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-sst-800 px-4 py-2 text-sm font-bold text-white">
+                    <Box className="h-4 w-4" /> Version 3D immersive (essai)
+                  </Link>
+                )}
               </li>
             );
           })}

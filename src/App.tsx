@@ -16,6 +16,7 @@ const GridEditor = lazy(() => import('./pages/sessions/GridEditor'));
 const DrawPage = lazy(() => import('./pages/sessions/DrawPage'));
 const SimulationsPage = lazy(() => import('./pages/learner/SimulationsPage'));
 const SimulationPlayer = lazy(() => import('./pages/learner/SimulationPlayer'));
+const SimulationImmersive = lazy(() => import('./pages/learner/SimulationImmersive'));
 const TrainingDrawPage = lazy(() => import('./pages/sessions/TrainingDrawPage'));
 const LocalQuiz = lazy(() => import('./pages/sessions/LocalQuiz'));
 const CoursesList = lazy(() => import('./pages/courses/CoursesList'));
@@ -66,6 +67,7 @@ export default function App() {
         <Route path="/apprenti/:code" element={<JoinPage />} />
         <Route path="/simulations" element={<SimulationsPage />} />
         <Route path="/simulations/:id" element={<SimulationPlayer />} />
+        <Route path="/simulations/:id/3d" element={<SimulationImmersive />} />
 
         <Route path="/sessions/:sid/tirage" element={<RequireStaff><DrawPage /></RequireStaff>} />
         <Route path="/sessions/:sid/entrainement" element={<RequireStaff><TrainingDrawPage /></RequireStaff>} />
