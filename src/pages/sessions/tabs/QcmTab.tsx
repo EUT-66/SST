@@ -3,6 +3,8 @@ import { orderBy } from 'firebase/firestore';
 import { CheckCircle2, Copy, Download, Lock, Maximize, MonitorSmartphone, Play, QrCode as QrIcon, Smartphone, Trash2, Unlock, Wifi, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import QrCode, { qrPng } from '../../../components/QrCode';
+import ThemePicker from '../../../components/ThemePicker';
+import { questionAllowed, type SecourirTheme } from '../../../lib/secourirThemes';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, errorMessage, Field, Modal, useFeedback } from '../../../components/ui';
 import { useAuth } from '../../../hooks/useAuth';
@@ -57,10 +59,11 @@ function LaunchModal({ session, learners, onClose }: SessionBundle & { onClose: 
   const [count, setCount] = useState(settings.evaluationQuestionCount);
   const [remote, setRemote] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [excluded, setExcluded] = useState<SecourirTheme[]>([]);
 
   const eligible = useMemo(
-    () => questions.filter((q) => questionMatchesTrade(q, session.tradeId) && (q.usage === 'both' || q.usage === type)),
-    [questions, session.tradeId, type],
+    () => questions.filter((q) => questionMatchesTrade(q, session.tradeId) && (q.usage === 'both' || q.usage === type) && questionAllowed(q, excluded)),
+    [questions, session.tradeId, type, excluded],
   );
   const templates = quizzes.filter((q) => q.type === type && (q.tradeIds.length === 0 || q.tradeIds.includes(session.tradeId)));
 
@@ -133,6 +136,12 @@ function LaunchModal({ session, learners, onClose }: SessionBundle & { onClose: 
             ))}
           </select>
         </Field>
+        {source === 'auto' && (
+          <div>
+            <p className="label">Situations « Secourir » déjà vues</p>
+            <ThemePicker excluded={excluded} onToggle={(t) => setExcluded((ex) => (ex.includes(t) ? ex.filter((x) => x !== t) : [...ex, t]))} />
+          </div>
+        )}
         {source === 'auto' && (
           <Field label="Nombre de questions">
             <input className="input w-28" type="number" min={4} max={eligible.length} value={count} onChange={(e) => setCount(Number(e.target.value))} />

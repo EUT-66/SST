@@ -3,6 +3,7 @@
 import { doc, runTransaction } from 'firebase/firestore';
 import { db } from './firebase';
 import { randomInt, shuffle } from './format';
+import { caseAllowed, type SecourirTheme } from './secourirThemes';
 import { caseMatchesPool } from './sessions';
 import type { PracticalCase, Session, TrainingDraw } from './types';
 
@@ -18,7 +19,10 @@ export function emptyTraining(session: Pick<Session, 'casePool'>): TrainingDraw 
  */
 export function trainingPool(cases: PracticalCase[], session: Pick<Session, 'tradeId' | 'drawnCaseIds'>, state: TrainingDraw): PracticalCase[] {
   const certification = new Set(session.drawnCaseIds ?? []);
-  const eligible = cases.filter((c) => caseMatchesPool(c, session.tradeId, state.casePool) && !(state.avoidCertificationCases && certification.has(c.id)));
+  const excluded = state.excludedThemes ?? [];
+  const eligible = cases.filter(
+    (c) => caseMatchesPool(c, session.tradeId, state.casePool) && !(state.avoidCertificationCases && certification.has(c.id)) && caseAllowed(c, excluded),
+  );
   if (state.source === 'tous') return eligible;
   const reserved = eligible.filter((c) => c.trainingOnly);
   return reserved.length ? reserved : eligible;
@@ -103,5 +107,12 @@ export const startNextSeries = (session: Session, keepPlayedCases: boolean) => u
 export const drawAllTraining = (session: Session, learnerIds: string[], cases: PracticalCase[]) =>
   update(session, (s) => withAllPassages(s, learnerIds, cases, session));
 
-export const setTrainingOptions = (session: Session, options: Pick<TrainingDraw, 'casePool' | 'source' | 'avoidCertificationCases'>) =>
+/** Écarte ou remet une situation, d'après l'état enregistré (deux clics rapides ne s'annulent pas). */
+export const toggleTrainingTheme = (session: Session, theme: SecourirTheme) =>
+  update(session, (s) => {
+    const excluded = s.excludedThemes ?? [];
+    return { ...s, excludedThemes: excluded.includes(theme) ? excluded.filter((t) => t !== theme) : [...excluded, theme], updatedAt: Date.now() };
+  });
+
+export const setTrainingOptions = (session: Session, options: Partial<Pick<TrainingDraw, 'casePool' | 'source' | 'avoidCertificationCases' | 'excludedThemes'>>) =>
   update(session, (s) => ({ ...s, ...options, updatedAt: Date.now() }));

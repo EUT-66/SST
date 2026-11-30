@@ -244,6 +244,8 @@ export interface TrainingDraw {
   source: 'entrainement' | 'tous';
   /** Ne pas proposer les cas déjà tirés pour la certification. */
   avoidCertificationCases: boolean;
+  /** Situations « Secourir » pas encore vues : leurs cas sont écartés. */
+  excludedThemes?: import('./secourirThemes').SecourirTheme[];
   updatedAt: number;
 }
 

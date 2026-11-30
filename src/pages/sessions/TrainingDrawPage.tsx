@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CaseSheet from '../../components/CaseSheet';
 import Confetti from '../../components/Confetti';
+import ThemePicker from '../../components/ThemePicker';
 import { errorMessage, Modal, PageLoader, useFeedback } from '../../components/ui';
 import Wheel, { type WheelItem } from '../../components/Wheel';
 import { useAuth } from '../../hooks/useAuth';
@@ -18,6 +19,7 @@ import {
   setTrainingOptions,
   startNextSeries,
   trainingPath,
+  toggleTrainingTheme,
   trainingPool,
 } from '../../lib/trainingOps';
 import type { CasePool, PracticalCase, TrainingDraw } from '../../lib/types';
@@ -85,9 +87,9 @@ export default function TrainingDrawPage() {
     }
   };
 
-  const setOptions = async (options: Partial<Pick<TrainingDraw, 'casePool' | 'source' | 'avoidCertificationCases'>>) => {
+  const setOptions = async (options: Partial<Pick<TrainingDraw, 'casePool' | 'source' | 'avoidCertificationCases' | 'excludedThemes'>>) => {
     try {
-      await setTrainingOptions(session, { casePool: state.casePool, source: state.source, avoidCertificationCases: state.avoidCertificationCases, ...options });
+      await setTrainingOptions(session, options);
     } catch (err) {
       toast(errorMessage(err), 'error');
     }
@@ -170,6 +172,11 @@ export default function TrainingDrawPage() {
       <div className="border-b border-amber-200 bg-amber-100/70 px-4 py-2 text-center text-sm font-semibold text-amber-900 sm:px-8">
         <Dumbbell className="mr-1.5 inline h-4 w-4 align-[-3px]" />
         Entraînement : ne compte pas pour la certification. Rien n’est enregistré dans l’ordre de passage officiel, les évaluations ni les grilles.
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-8">
+        <p className="label">Situations « Secourir » déjà vues</p>
+        <ThemePicker excluded={state.excludedThemes ?? []} disabled={!canEdit} onToggle={(theme) => toggleTrainingTheme(session, theme).catch((err) => toast(errorMessage(err), 'error'))} />
       </div>
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1fr_380px]">
