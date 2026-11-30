@@ -1,128 +1,34 @@
-// Scène 3D « base vie de chantier » pour la maquette immersive (Three.js, formes simples).
+// Scène 3D « base vie de chantier » pour la maquette immersive (Three.js, personnages articulés).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok';
+export type { Pose } from './characters';
+import { makeCharacter, type Character, type Pose } from './characters';
 export type CameraSpot = 'face' | 'derriere' | 'cote' | 'au_sol' | 'large';
 
-const SKIN = new THREE.Color('#e0ac85');
-const CYANOSE = new THREE.Color('#7f8fb8');
+const mat = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 
-interface Person {
-  root: THREE.Group;
-  body: THREE.Group;
-  torso: THREE.Group;
-  head: THREE.Mesh;
-  armL: THREE.Group;
-  armR: THREE.Group;
-  legL: THREE.Group;
-  legR: THREE.Group;
-}
-
-const mat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
-
-function limb(length: number, radius: number, material: THREE.Material) {
-  const pivot = new THREE.Group();
-  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), material);
-  mesh.position.y = -length / 2 - radius;
-  mesh.castShadow = true;
-  pivot.add(mesh);
-  return pivot;
-}
-
-/** Personnage simple : gilet de chantier, casque facultatif. */
-function makePerson(vest: string, trousers: string, helmet?: string): Person {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const legL = limb(0.42, 0.09, mat(trousers));
-  const legR = limb(0.42, 0.09, mat(trousers));
-  legL.position.set(-0.11, 0.9, 0);
-  legR.position.set(0.11, 0.9, 0);
-  const torso = new THREE.Group();
-  torso.position.y = 0.92;
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.36, 4, 10), mat(vest));
-  chest.position.y = 0.3;
-  chest.castShadow = true;
-  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.05, 16), mat('#d8dde0'));
-  stripe.position.y = 0.25;
-  torso.add(chest, stripe);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), new THREE.MeshStandardMaterial({ color: SKIN.clone(), roughness: 0.6 }));
-  head.position.y = 0.78;
-  head.castShadow = true;
-  const eyes = new THREE.Group();
-  for (const x of [-0.05, 0.05]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), mat('#1f2933'));
-    eye.position.set(x, 0.02, 0.135);
-    eyes.add(eye);
+/** Texture de bruit (gravier, bois, tôle) dessinée à la volée : pas de fichier à charger. */
+function noiseTexture(base: string, spread: number, opts: { stripes?: number; repeat?: number } = {}) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 256, 256);
+  const img = ctx.getImageData(0, 0, 256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * spread;
+    const stripe = opts.stripes ? Math.sin(((i / 4) % 256) / (256 / opts.stripes) * Math.PI * 2) * 12 : 0;
+    for (let k = 0; k < 3; k++) img.data[i + k] = Math.max(0, Math.min(255, img.data[i + k] + n + stripe));
   }
-  head.add(eyes);
-  if (helmet) {
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.165, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(helmet));
-    h.position.y = 0.03;
-    head.add(h);
-  }
-  const armL = limb(0.36, 0.065, mat(vest));
-  const armR = limb(0.36, 0.065, mat(vest));
-  armL.position.set(-0.27, 0.55, 0);
-  armR.position.set(0.27, 0.55, 0);
-  torso.add(head, armL, armR);
-  body.add(legL, legR, torso);
-  return { root, body, torso, head, armL, armR, legL, legR };
-}
-
-/** Applique une posture (t = temps en secondes, pour les mouvements de toux ou d'étouffement). */
-function applyPose(p: Person, pose: Pose, t: number, bump: number) {
-  const r = (g: THREE.Object3D, x = 0, y = 0, z = 0) => g.rotation.set(x, y, z);
-  p.body.rotation.set(0, 0, 0);
-  p.body.position.set(0, 0, 0);
-  r(p.torso);
-  r(p.head);
-  r(p.legL);
-  r(p.legR);
-  r(p.armL, 0, 0, 0.12);
-  r(p.armR, 0, 0, -0.12);
-  const shake = Math.sin(t * 18) * 0.04;
-  switch (pose) {
-    case 'assis':
-      p.body.position.y = -0.45;
-      r(p.legL, -1.5);
-      r(p.legR, -1.5);
-      r(p.armL, -0.6, 0, 0.1);
-      r(p.armR, -0.9, 0, -0.1);
-      break;
-    case 'tousse':
-      r(p.torso, 0.25 + Math.abs(Math.sin(t * 6)) * 0.15);
-      r(p.armR, -2.3, 0, 0.35);
-      break;
-    case 'penche':
-      r(p.torso, 0.65 + Math.abs(Math.sin(t * 5)) * 0.08 + bump * 0.25);
-      r(p.armL, -0.5, 0, 0.2);
-      r(p.armR, -0.5, 0, -0.2);
-      break;
-    case 'gorge':
-      r(p.torso, 0.15 + shake + bump * 0.3);
-      r(p.head, -0.25 + shake);
-      r(p.armL, -2.35, 0, 0.5);
-      r(p.armR, -2.35, 0, -0.5);
-      break;
-    case 'effondre':
-      p.body.position.y = -0.35;
-      r(p.legL, -0.8);
-      r(p.legR, -0.8);
-      r(p.torso, 0.5);
-      r(p.armL, 0, 0, 0.4);
-      r(p.armR, 0, 0, -0.4);
-      break;
-    case 'sol':
-      p.body.rotation.x = -Math.PI / 2;
-      p.body.position.set(0, 0.12, 0.9);
-      r(p.armL, 0, 0, 0.3);
-      r(p.armR, 0, 0, -0.3);
-      break;
-    case 'ok':
-      break;
-  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(opts.repeat ?? 1, opts.repeat ?? 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function textTexture(text: string, bg: string, fg: string, w = 512, h = 192) {
@@ -141,12 +47,12 @@ function textTexture(text: string, bg: string, fg: string, w = 512, h = 192) {
 }
 
 function buildDecor(scene: THREE.Scene) {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat('#b9aa8d'));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: noiseTexture('#a89a7e', 60, { repeat: 14 }), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
   // bungalow de chantier
-  const bungalow = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.4), mat('#e7e9ea'));
+  const bungalow = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.4), new THREE.MeshStandardMaterial({ map: noiseTexture('#dfe3e5', 10, { stripes: 24, repeat: 2 }), roughness: 0.6, metalness: 0.2 }));
   bungalow.position.set(0, 1.3, -3);
   bungalow.castShadow = true;
   bungalow.receiveShadow = true;
@@ -162,7 +68,8 @@ function buildDecor(scene: THREE.Scene) {
   dae.position.set(2.6, 1.5, -1.74);
   scene.add(door, win, sign, dae);
   // table de pause et banc
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.8), mat('#8a6a46'));
+  const wood = new THREE.MeshStandardMaterial({ map: noiseTexture('#8a6a46', 30, { stripes: 40 }), roughness: 0.8 });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.8), wood);
   top.position.set(-0.6, 0.75, -0.6);
   top.castShadow = true;
   scene.add(top);
@@ -171,7 +78,7 @@ function buildDecor(scene: THREE.Scene) {
     leg.position.set(x, 0.375, z);
     scene.add(leg);
   }
-  const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.3), mat('#8a6a46'));
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.3), wood);
   bench.position.set(-0.6, 0.45, 0.05);
   scene.add(bench);
   const sandwich = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.08), mat('#d9a65b'));
@@ -197,8 +104,8 @@ function buildDecor(scene: THREE.Scene) {
 const SPOTS: Record<CameraSpot, { pos: [number, number, number]; target: [number, number, number] }> = {
   large: { pos: [3.2, 2.4, 5.4], target: [0, 1, 0.2] },
   face: { pos: [0.7, 1.7, 3.6], target: [0, 1.15, 0.6] },
-  cote: { pos: [2.8, 1.8, 2.6], target: [0, 1.1, 0.6] },
-  derriere: { pos: [-0.5, 1.8, -1.2], target: [0.1, 1.1, 0.9] },
+  cote: { pos: [2.6, 1.7, 3.0], target: [0, 1.0, 0.6] },
+  derriere: { pos: [-1.7, 1.8, -1.2], target: [0.2, 1.0, 0.9] },
   au_sol: { pos: [1.6, 2.2, 2.6], target: [0, 0.2, 1.0] },
 };
 
@@ -210,33 +117,48 @@ export interface ImmersiveScene {
   dispose: () => void;
 }
 
+const CYANOSE = new THREE.Color('#5b6f9a');
+
 export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#bfe3f5');
-  scene.fog = new THREE.Fog('#bfe3f5', 12, 30);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a5c', 1.1));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.6);
-  sun.position.set(4, 8, 5);
+  scene.background = new THREE.Color('#a9d3ee');
+  scene.fog = new THREE.Fog('#a9d3ee', 14, 34);
+  // éclairage d'ambiance réaliste (reflets doux) + soleil
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a5c', 0.5));
+  const sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+  sun.position.set(5, 9, 6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -8;
+  sun.shadow.camera.right = sun.shadow.camera.top = 8;
+  sun.shadow.bias = -0.0004;
   scene.add(sun);
   buildDecor(scene);
 
-  const victim = makePerson('#f2a900', '#3b4a5a', '#ffffff');
-  victim.root.position.set(0, 0, 0.6);
-  const ines = makePerson('#f2a900', '#2d3a46', '#2a9df4');
-  ines.root.position.set(1.3, 0, 0.9);
-  ines.root.rotation.y = -2.2;
-  const chef = makePerson('#e74c3c', '#2d3a46', '#ffffff');
-  chef.root.position.set(-1.6, 0, 1.4);
-  chef.root.rotation.y = 2.4;
-  const phone = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.015), mat('#111827'));
-  phone.position.set(0.05, -0.38, 0.08);
-  ines.armR.add(phone);
-  scene.add(victim.root, ines.root, chef.root);
+  // personnages articulés, chargés en arrière-plan
+  let victim: Character | null = null;
+  let others: Character[] = [];
+  let ines: Character | null = null;
+  new GLTFLoader().load('/models/xbot.glb', (gltf) => {
+    victim = makeCharacter(gltf, { body: '#e8862a', joints: '#2c3e50', helmet: '#f1c40f' });
+    victim.root.position.set(0, 0, 0.6);
+    ines = makeCharacter(gltf, { body: '#3a78c2', joints: '#1f2d3d', helmet: '#f5f5f5' });
+    ines.root.position.set(1.2, 0, -0.5);
+    ines.root.rotation.y = -0.8;
+    const chef = makeCharacter(gltf, { body: '#6d7b86', joints: '#2c3e50', helmet: '#2a9df4' });
+    chef.root.position.set(-1.7, 0, 1.5);
+    chef.root.rotation.y = 2.3;
+    others = [ines, chef];
+    scene.add(victim.root, ines.root, chef.root);
+  });
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 100);
   camera.position.set(...SPOTS.large.pos);
@@ -252,6 +174,7 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   let bumpAt = -10;
   let gyro: { alpha0: number | null; yaw: number; pitch: number } | null = null;
   const clock = new THREE.Clock();
+  let lastT = 0;
 
   const onOrientation = (e: DeviceOrientationEvent) => {
     if (!gyro || e.alpha == null || e.beta == null) return;
@@ -281,12 +204,16 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
       if (k >= 1) fly = null;
     }
     const bump = Math.max(0, 1 - (t - bumpAt) * 4);
-    applyPose(victim, state.pose, t, bump);
-    applyPose(ines, 'ok', t, 0);
-    if (state.phoneUp) ines.armR.rotation.set(-2.6, 0, 0.5);
-    applyPose(chef, 'ok', t, 0);
-    const hm = victim.head.material as THREE.MeshStandardMaterial;
-    hm.color.copy(SKIN).lerp(CYANOSE, Math.max(0, Math.min(1, (6 - state.health) / 6)));
+    const dt = Math.min(0.05, t - lastT);
+    lastT = t;
+    if (victim) {
+      victim.update(dt);
+      victim.setPose(state.pose, t, bump);
+      // la victime « bleuit » quand son état se dégrade (cyanose)
+      victim.setTint(CYANOSE, Math.max(0, Math.min(0.75, (7 - state.health) / 7)));
+      for (const o of others) o.update(dt);
+      ines?.setPose(state.phoneUp ? 'telephone' : 'ok', t, 0);
+    }
     controls.update();
     if (gyro) {
       const dir = new THREE.Vector3().subVectors(controls.target, camera.position);
@@ -325,6 +252,7 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
       window.removeEventListener('resize', resize);
       window.removeEventListener('deviceorientation', onOrientation);
       controls.dispose();
+      pmrem.dispose();
       renderer.dispose();
     },
   };
