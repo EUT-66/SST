@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { SCENARIOS } from '../../data/scenarios';
 import { createScene, type ImmersiveScene } from '../../lib/immersive/scene';
-import { gestureOf, IMMERSIVE, stagingFor } from '../../lib/immersive/staging';
+import { gestureOf, IMMERSIVE, sceneState, stagingFor } from '../../lib/immersive/staging';
 import { choose, currentEnding, currentStep, QUALITY, startPlay, type PlayState } from '../../lib/scenarioEngine';
 import type { ScenarioChoice, ScenarioPhase } from '../../lib/types';
 import { Ending } from './SimulationPlayer';
@@ -45,12 +45,12 @@ export default function SimulationImmersive() {
   useEffect(() => {
     if (!canvasRef.current) return;
     try {
-      sceneRef.current = createScene(canvasRef.current);
+      sceneRef.current = createScene(canvasRef.current, id);
     } catch {
       setWebgl(false);
     }
     return () => sceneRef.current?.dispose();
-  }, []);
+  }, [id]);
 
   const step = scenario && play ? currentStep(scenario, play) : null;
   const ending = scenario && play ? currentEnding(scenario, play) : null;
@@ -61,7 +61,7 @@ export default function SimulationImmersive() {
     const staging = step
       ? stagingFor(scenario.id, step.id, step.phase)
       : (IMMERSIVE[scenario.id]?.endings[ending!.outcome] ?? { pose: 'ok', camera: 'large' });
-    sceneRef.current?.setState({ pose: staging.pose, camera: staging.camera, health: play.health, phoneUp: !!staging.phoneUp, sst: staging.sst ?? 'proche' });
+    sceneRef.current?.setState(sceneState(staging, play.health));
   }, [scenario, play, step, ending]);
 
   if (!scenario || !play) {

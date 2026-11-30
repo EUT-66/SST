@@ -4,9 +4,12 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux' | 'courbe';
+export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux' | 'courbe'
+  // saignement
+  | 'tient_bras' | 'tend_bras' | 'vacille' | 'sol_bras' | 'comprime' | 'comprime_sol' | 'garrot' | 'veille';
 
 const B = (n: string) => `mixamorig${n}`;
+const wpInit = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
 // place des yeux par rapport à l'os de la tête (mètres)
 const EYE_Y = 0.06;
 const EYE_Z = 0.12;
@@ -22,8 +25,14 @@ export interface Landmarks {
   belly: THREE.Vector3;
   /** Axe du buste, vers la tête. */
   up: THREE.Vector3;
-  /** Axe gauche-droite du corps. */
+  /** Axe gauche-droite du corps (vers sa gauche). */
   side: THREE.Vector3;
+  /** Plaie au milieu de l'avant-bras droit. */
+  wound: THREE.Vector3;
+  /** Endroit du garrot : quelques centimètres au-dessus de la plaie, côté épaule. */
+  tourniquet: THREE.Vector3;
+  /** Direction du bras droit (de l'épaule vers le coude). */
+  armDir: THREE.Vector3;
 }
 
 export interface Character {
@@ -37,6 +46,12 @@ export interface Character {
   update: (dt: number) => void;
   /** Teinte la victime (0 = couleur normale, 1 = teinte complète). */
   setTint: (color: THREE.Color, amount: number) => void;
+  /** Sang sur l'avant-bras droit et la main qui comprime (0 à 1). */
+  setBlood: (amount: number) => void;
+  /** Gants jetables (bleus). */
+  setGlove: (on: boolean) => void;
+  /** Garrot posé sur le bras droit. */
+  setTourniquet: (on: boolean) => void;
 }
 
 const _q = new THREE.Quaternion();
@@ -73,6 +88,8 @@ function outfitMaterial(o: Outfit) {
     uStripe: { value: new THREE.Color('#d9dde0') },
     uTint: { value: new THREE.Color('#3c5fa8') },
     uTintAmount: { value: 0 },
+    uBlood: { value: 0 },
+    uGlove: { value: 0 },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
   material.onBeforeCompile = (shader) => {
@@ -86,7 +103,7 @@ function outfitMaterial(o: Outfit) {
         `#include <common>
         varying vec3 vBind;
         uniform vec3 uJacket, uTrousers, uSkin, uBoots, uStripe, uTint;
-        uniform float uTintAmount;`,
+        uniform float uTintAmount, uBlood, uGlove;`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -101,6 +118,13 @@ function outfitMaterial(o: Outfit) {
         if (vBind.y < 0.36 && vBind.y > 0.32) col = uStripe;                // bande au bas du pantalon
         if (vBind.y < 0.16) col = uBoots;                                   // chaussures de sécurité
         if (vBind.y > 1.6 || (vBind.y > 1.47 && ax < 0.075) || ax > 0.69) col = skin; // tête, cou, mains
+        if (ax > 0.69 && uGlove > 0.5) col = vec3(0.16, 0.36, 0.78);       // gants jetables
+        // sang : plaie au milieu de l'avant-bras droit, coulures vers la main, main gauche qui a comprimé
+        vec3 blood = vec3(0.36, 0.02, 0.02);
+        float wound = smoothstep(0.075, 0.03, abs(vBind.x + 0.565)) * step(vBind.x, 0.0) * step(1.3, vBind.y);
+        float drip = step(vBind.x, -0.6) * step(1.3, vBind.y) * 0.75;
+        float leftHand = step(0.69, vBind.x) * 0.7;
+        col = mix(col, blood, uBlood * max(wound, max(drip, leftHand)));
         vec4 diffuseColor = vec4( col, opacity );`,
       );
   };
@@ -109,6 +133,12 @@ function outfitMaterial(o: Outfit) {
     setTint(c: THREE.Color, amount: number) {
       uniforms.uTint.value.copy(c);
       uniforms.uTintAmount.value = amount;
+    },
+    setBlood(amount: number) {
+      uniforms.uBlood.value = amount;
+    },
+    setGlove(on: boolean) {
+      uniforms.uGlove.value = on ? 1 : 0;
     },
   };
 }
@@ -173,6 +203,25 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     head.add(mouth);
   }
 
+  // garrot : sangle noire avec boucle rouge, au-dessus du coude droit
+  const tourniquet = new THREE.Group();
+  {
+    model.updateWorldMatrix(true, true);
+    const s = 1 / arm.R.getWorldScale(new THREE.Vector3()).x;
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20), new THREE.MeshStandardMaterial({ color: '#151515', roughness: 0.7 }));
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.02, 0.05), new THREE.MeshStandardMaterial({ color: '#c0392b', roughness: 0.4 }));
+    buckle.position.y = 0.06;
+    tourniquet.add(strap, buckle);
+    // l'os du bras pointe vers le coude : on place la sangle aux 3/5 du bras, perpendiculaire à l'os
+    const len = wpInit(fore.R).distanceTo(wpInit(arm.R)) * s;
+    const local = fore.R.position.clone().normalize();
+    tourniquet.position.copy(local.multiplyScalar(len * 0.6));
+    tourniquet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fore.R.position.clone().normalize());
+    tourniquet.scale.setScalar(s);
+    tourniquet.visible = false;
+    arm.R.add(tourniquet);
+  }
+
   const mixer = new THREE.AnimationMixer(model);
   // transitions fluides : chaque os rejoint progressivement sa nouvelle orientation
   const bones: THREE.Bone[] = [];
@@ -231,6 +280,9 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     const hinge = dir.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
     return { q, dir, hinge };
   };
+  // orientation de référence exprimée dans le repère du mannequin
+  const modelQ0 = model.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const refModel = (q: THREE.Quaternion) => modelQ0.clone().multiply(q);
   const bind = {
     arm: { L: bindFrame(arm.L, fore.L), R: bindFrame(arm.R, fore.R) },
     fore: { L: bindFrame(fore.L, hand.L), R: bindFrame(fore.R, hand.R) },
@@ -241,14 +293,15 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
   const _m2 = new THREE.Matrix4();
   /** Oriente un os par sa direction ET par l'axe de pliure du coude (évite les bras tordus). */
   const orient = (bone: THREE.Object3D, ref: { q: THREE.Quaternion; dir: THREE.Vector3; hinge: THREE.Vector3 }, dir: THREE.Vector3, hinge: THREE.Vector3) => {
-    const rootQ = root.getWorldQuaternion(new THREE.Quaternion());
+    // repère du mannequin (tient compte d'une victime allongée)
+    const rootQ = model.getWorldQuaternion(new THREE.Quaternion());
     const d0 = ref.dir.clone().applyQuaternion(rootQ);
     const h0 = ref.hinge.clone().applyQuaternion(rootQ);
     const h1 = hinge.clone().sub(dir.clone().multiplyScalar(hinge.dot(dir))).normalize();
     _m1.makeBasis(d0, h0, d0.clone().cross(h0));
     _m2.makeBasis(dir, h1, dir.clone().cross(h1));
     const delta = new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
-    const worldNow = delta.multiply(rootQ.clone().multiply(ref.q));
+    const worldNow = delta.multiply(rootQ.clone().multiply(refModel(ref.q)));
     bone.parent!.updateWorldMatrix(true, false);
     const parentQ = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
     bone.quaternion.copy(parentQ.invert().multiply(worldNow));
@@ -305,7 +358,10 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     const sp = wp(spine);
     const s2 = wp(spine2);
     const up = wp(neck).sub(sp).normalize();
-    const side = bodyAxis(1, 0, 0);
+    // gauche du corps, d'après les épaules (juste aussi quand la victime est allongée)
+    const side = wp(arm.L).sub(wp(arm.R)).normalize();
+    const elbowR = wp(fore.R);
+    const armDir = elbowR.clone().sub(wp(arm.R)).normalize();
     const backNormal = up.clone().cross(side).normalize();
     const front = backNormal.clone().negate();
     return {
@@ -315,6 +371,9 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
       belly: sp.clone().add(front.multiplyScalar(0.14)).add(up.clone().multiplyScalar(0.04)),
       up,
       side,
+      wound: elbowR.clone().lerp(wp(hand.R), 0.45),
+      tourniquet: wp(arm.R).lerp(elbowR, 0.6),
+      armDir,
     };
   };
 
@@ -328,6 +387,15 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     },
     setTint(c, amount) {
       outfit.setTint(c, amount);
+    },
+    setBlood(amount) {
+      outfit.setBlood(amount);
+    },
+    setGlove(on) {
+      outfit.setGlove(on);
+    },
+    setTourniquet(on) {
+      tourniquet.visible = on;
     },
     setPose(pose, t, bump, targets) {
       model.position.set(0, 0, 0);
@@ -410,6 +478,75 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
           // allongé sur le dos, tête vers la droite de la scène (loin du bungalow)
           model.rotation.set(-Math.PI / 2, -Math.PI / 2, 0, 'YXZ');
           model.position.set(0, 0.12, 0);
+          break;
+        case 'sol_bras': {
+          // allongé sur le dos, bras droit posé au sol le long du corps, un peu écarté (pour la compression)
+          model.rotation.set(-Math.PI / 2, -Math.PI / 2, 0, 'YXZ');
+          model.position.set(0, 0.12, 0);
+          model.updateWorldMatrix(true, true);
+          const feet = wp(hips).sub(wp(neck)).normalize();
+          const right = wp(arm.R).sub(wp(arm.L)).normalize();
+          const target = wp(arm.R).add(feet.multiplyScalar(0.48)).add(right.multiplyScalar(0.2));
+          target.y = 0.07;
+          reach('R', target, new THREE.Vector3(0, 1, 0));
+          const targetL = wp(arm.L).add(wp(hips).sub(wp(neck)).normalize().multiplyScalar(0.5)).add(right.clone().multiplyScalar(-0.12));
+          targetL.y = 0.07;
+          reach('L', targetL, new THREE.Vector3(0, 1, 0));
+          break;
+        }
+        case 'tient_bras': {
+          // se tient l'avant-bras droit blessé avec la main gauche
+          bendForward(spine, 0.22 + tremble);
+          reach('R', rootPoint(0.04, 1.08, 0.3), bodyAxis(-1, -0.6, -0.3));
+          const w = landmarks().wound;
+          reach('L', w.add(new THREE.Vector3(0, 0.035, 0)), bodyAxis(1, -1, 0));
+          break;
+        }
+        case 'tend_bras':
+        case 'vacille': {
+          // tend le bras blessé vers le SST qui comprime ; « vacille » : la tête tourne, il oscille
+          const sway = pose === 'vacille' ? Math.sin(t * 1.7) * 0.06 : 0;
+          model.rotation.z = sway;
+          bendForward(spine, 0.12 + (pose === 'vacille' ? 0.12 : 0));
+          if (pose === 'vacille') rotateWorld(head, bodyAxis(0, 0, 1), Math.sin(t * 1.3) * 0.15);
+          model.updateWorldMatrix(true, true);
+          reach('R', rootPoint(-0.1, 1.08, 0.45), bodyAxis(-1, -0.6, -0.4));
+          hang('L');
+          break;
+        }
+        case 'comprime': {
+          // debout face à la victime : les deux paumes l'une sur l'autre, appuyées sur la plaie
+          bendForward(spine, 0.3);
+          if (!targets) break;
+          reach('L', targets.wound.clone().add(new THREE.Vector3(0, 0.04, 0)), bodyAxis(1, -1, -0.2));
+          reach('R', targets.wound.clone().add(new THREE.Vector3(0, 0.08, 0)), bodyAxis(-1, -1, -0.2));
+          break;
+        }
+        case 'comprime_sol':
+        case 'garrot': {
+          // à genoux à côté de la victime allongée : compression de la plaie, ou serrage du garrot
+          model.position.y = -0.47;
+          kneel();
+          bendForward(spine, pose === 'garrot' ? 0.55 : 0.75);
+          bendForward(spine2, 0.15);
+          if (!targets) break;
+          if (pose === 'comprime_sol') {
+            const push = 0.01 * Math.sin(t * 3);
+            reach('L', targets.wound.clone().add(new THREE.Vector3(0, 0.05 + push, 0)), bodyAxis(1, 0, -1));
+            reach('R', targets.wound.clone().add(new THREE.Vector3(0, 0.09 + push, 0)), bodyAxis(-1, 0, -1));
+          } else {
+            const along = targets.armDir.clone().multiplyScalar(0.05);
+            reach('L', targets.tourniquet.clone().add(along).add(new THREE.Vector3(0, 0.07, 0)), bodyAxis(1, 0, -1));
+            reach('R', targets.tourniquet.clone().sub(along).add(new THREE.Vector3(0, 0.07, 0)), bodyAxis(-1, 0, -1));
+          }
+          break;
+        }
+        case 'veille':
+          // à genoux près de la victime, mains sur les cuisses : il la surveille et lui parle
+          model.position.y = -0.47;
+          kneel();
+          bendForward(spine, 0.25);
+          for (const s of ['L', 'R'] as const) reach(s, wp(upLeg[s]).lerp(wp(leg[s]), 0.8).add(bodyVec(0, 0.02, 0.12)));
           break;
         case 'genoux':
           // SST à genoux à côté d'une victime au sol, mains vers sa poitrine
