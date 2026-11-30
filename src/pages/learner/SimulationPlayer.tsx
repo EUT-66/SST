@@ -127,7 +127,7 @@ function Ending({ scenarioId, play, outcome, title, text, onRestart, back }: { s
     <div>
       <div className={clsx('rounded-2xl p-5 text-center', OUTCOME[outcome].box)}>
         <p className="text-xs font-bold uppercase tracking-widest opacity-90">{OUTCOME[outcome].label}</p>
-        <h2 className="mt-1 font-display text-2xl font-extrabold">{title}</h2>
+        <h2 className="mt-1 font-display text-2xl font-extrabold !text-inherit">{title}</h2>
         <p className="mt-2 text-sm opacity-95">{text}</p>
         <p className="mt-4 font-display text-3xl font-extrabold">{score} %</p>
         <p className="text-xs opacity-90">de bonnes décisions</p>
