@@ -36,7 +36,7 @@ export const scenario: Scenario = {
           next: 'e2',
           quality: 'mauvais',
           impact: -1,
-          feedback: 'Debout, avec un sac sur l’épaule, en haut des marches : s’il perd l’équilibre, il chute dans l’escalier. On l’installe d’abord, on ne le laisse pas seul.',
+          feedback: 'Debout, avec un sac sur l’épaule, en haut des marches : s’il perd l’équilibre, il chute dans l’escalier. On l’installe d’abord, on ne le laisse pas seul. Heureusement, il s’est assis tout seul en t’attendant.',
         },
       ],
     },
@@ -62,7 +62,7 @@ export const scenario: Scenario = {
           feedback: 'Tu te rattrapes. Dès qu’une personne fait un malaise, on arrête tout effort : on la met au repos sur place.',
         },
         {
-          text: 'Tu le soutiens pour qu’il continue : il ne reste que dix marches',
+          text: 'Tu le soutiens pour qu’il continue : ce n’est plus très loin',
           next: 'fin-deces',
           quality: 'dangereux',
           impact: -4,
@@ -92,11 +92,11 @@ export const scenario: Scenario = {
           feedback: 'Oui. Il ne saigne pas, il ne s’étouffe pas : tu vérifies s’il répond et de quoi il se plaint.',
         },
         {
-          text: 'Tu lui proposes une cigarette pour se détendre',
+          text: 'Tu lui dis de souffler un coup : « Ça va passer »',
           next: 'e3',
           quality: 'mauvais',
           impact: -1,
-          feedback: 'Fumer n’aide pas un malaise, au contraire. Tu perds du temps : il faut savoir de quoi il se plaint.',
+          feedback: 'Tu ne sais pas encore ce qu’il a. Avant de le rassurer, il faut savoir de quoi il se plaint.',
         },
       ],
     },
@@ -137,6 +137,13 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
+          text: 'Tu appelles les secours tout de suite, assis à côté de lui',
+          next: 'e5',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Oui. Douleur dans la poitrine, c’est un signe d’alerte : on appelle tout de suite. Les questions (âge, depuis quand, traitement…), tu les poses pendant l’appel.',
+        },
+        {
           text: 'Tu attends un quart d’heure pour voir si ça passe',
           next: 'e-attente',
           quality: 'mauvais',
@@ -144,18 +151,11 @@ export const scenario: Scenario = {
           feedback: 'Une douleur dans la poitrine, c’est un signe d’alerte. On n’attend pas que ça passe : on demande un avis médical sans tarder.',
         },
         {
-          text: 'Tu appelles le 15 sans rien lui demander',
+          text: 'Avant d’appeler, tu lui poses toutes les questions : âge, depuis quand, traitement, maladie',
           next: 'e5',
           quality: 'moyen',
-          impact: 0,
-          feedback: 'Appeler vite, c’est bien. Mais le médecin va te demander son âge, son traitement… Pose les questions avant : l’appel ira plus vite.',
-        },
-        {
-          text: 'Tu le questionnes vite : âge, depuis quand, déjà arrivé, traitement, maladie',
-          next: 'e5',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Oui. Ces réponses, c’est ce que le médecin du 15 va te demander. Quelques questions courtes, puis tu appelles.',
+          impact: -1,
+          feedback: 'Ces questions sont utiles, mais une douleur dans la poitrine ne peut pas attendre : on appelle tout de suite et on questionne pendant l’appel.',
         },
       ],
     },
@@ -174,7 +174,7 @@ export const scenario: Scenario = {
           feedback: 'Dans une voiture, personne ne peut l’aider si son état s’aggrave. Seul un médecin décide de ce qu’il faut faire.',
         },
         {
-          text: 'Tu poses les questions et tu appelles le 15 maintenant',
+          text: 'Tu appelles les secours maintenant, sans attendre plus',
           next: 'e5',
           quality: 'bon',
           impact: 0,
@@ -186,7 +186,7 @@ export const scenario: Scenario = {
       id: 'e5',
       phase: 'alerter',
       narration:
-        'Karim a 54 ans. Ça a commencé il y a dix minutes, en montant. C’est la première fois. Il prend un médicament pour la tension. Tu sors ton téléphone.',
+        'Tu sors ton téléphone. Karim est assis à côté de toi, il a toujours mal.',
       question: 'Qui appelles-tu ?',
       choices: [
         {
@@ -215,7 +215,7 @@ export const scenario: Scenario = {
     {
       id: 'e6',
       phase: 'alerter',
-      narration: 'Un médecin du SAMU te répond.',
+      narration: 'Un médecin du SAMU te répond. Karim est à côté de toi : il peut répondre à ses questions.',
       question: 'Que lui dis-tu ?',
       choices: [
         {
@@ -233,11 +233,11 @@ export const scenario: Scenario = {
           feedback: 'Le message est bon, mais c’est le médecin qui raccroche le premier. Il avait encore des consignes à te donner.',
         },
         {
-          text: 'L’adresse et l’étage, ce qui se passe, ses réponses, ce que tu as fait, et tu attends qu’il raccroche',
+          text: 'L’adresse et l’étage, ce qui se passe, ce que tu as fait ; tu fais répondre Karim à ses questions et tu attends qu’il raccroche',
           next: 'e7',
           quality: 'bon',
           impact: 0,
-          feedback: 'Parfait : le lieu, ce qui s’est passé, une victime, son état et ses réponses, ce que tu as déjà fait. Tu ne raccroches pas le premier.',
+          feedback: 'Parfait : le lieu, ce qui s’est passé, une victime, son état, ce que tu as déjà fait. Ses réponses (âge, depuis quand, traitement) aident le médecin. Tu ne raccroches pas le premier.',
         },
       ],
     },
@@ -245,7 +245,7 @@ export const scenario: Scenario = {
       id: 'e7',
       phase: 'secourir',
       narration:
-        'Le médecin te dit : « Il reste assis au repos, il ne bouge pas. On envoie une équipe. Rappelle-moi si ça change. » Bruno sort une boîte de sa poche : « J’ai de l’aspirine, ça peut l’aider, non ? »',
+        'Karim a 54 ans. Ça a commencé en montant, c’est la première fois. Il prend un médicament pour la tension. Le médecin te dit : « Il reste assis au repos, il ne bouge pas. On envoie une équipe. Rappelle-moi si ça change. » Bruno sort une boîte de sa poche : « J’ai de l’aspirine, ça peut l’aider, non ? »',
       question: 'Que fais-tu ?',
       choices: [
         {

@@ -140,7 +140,7 @@ export const scenario: Scenario = {
           next: 'e6',
           quality: 'mauvais',
           impact: -1,
-          feedback: 'Perte de temps : le patron n’est pas un secours. On appelle directement le 15, le 18 ou le 112.',
+          feedback: 'Perte de temps : le patron n’est pas un secours. On appelle directement le 15, le 18 ou le 112. Mamadou l’entend et appelle lui-même le 15.',
         },
         {
           text: '« Appelle le 15 : un homme s’étouffe, donne l’adresse du chantier, puis reviens me voir. »',
@@ -154,7 +154,7 @@ export const scenario: Scenario = {
           next: 'e6',
           quality: 'moyen',
           impact: -1,
-          feedback: 'Tes gestes sont prioritaires, c’est vrai. Mais quelqu’un est là pour alerter en même temps : autant en profiter.',
+          feedback: 'Tes gestes sont prioritaires, c’est vrai. Mais quelqu’un est là pour alerter en même temps : autant en profiter. Heureusement, Mamadou appelle le 15.',
         },
       ],
     },
@@ -172,7 +172,7 @@ export const scenario: Scenario = {
           feedback: 'Dangereux : à l’aveugle, tu risques d’enfoncer le morceau encore plus loin. Bastien perd connaissance.',
         },
         {
-          text: 'Sur le côté et un peu en arrière, je le penche en avant et je donne 1 à 5 claques vigoureuses entre les omoplates',
+          text: 'Je me mets sur le côté, je le penche en avant et je donne 1 à 5 claques vigoureuses entre les omoplates',
           next: 'e7',
           quality: 'bon',
           impact: 0,
@@ -181,9 +181,9 @@ export const scenario: Scenario = {
         {
           text: 'Je lui donne quelques petites tapes dans le dos, sans le pencher',
           next: 'e7',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
-          feedback: 'L’idée est bonne, mais trop doux et mal placé. Les claques doivent être vigoureuses, victime penchée en avant.',
+          feedback: 'Trop doux et mal placé : ça ne fait rien sortir. Les claques doivent être vigoureuses, du plat de la main, victime penchée en avant. Tu recommences correctement.',
         },
       ],
     },
@@ -205,7 +205,7 @@ export const scenario: Scenario = {
           next: 'e8',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Après 5 claques sans résultat, il faut changer de geste : les compressions abdominales.',
+          feedback: 'Après 5 claques sans résultat, il faut changer de geste : les compressions abdominales. Tu perds de précieuses secondes avant d’y passer.',
         },
         {
           text: 'Derrière lui, poing au creux de l’estomac, je tire vers moi et vers le haut : 1 à 5 compressions abdominales',
@@ -230,7 +230,7 @@ export const scenario: Scenario = {
           feedback: 'Oui, on alterne jusqu’à ce que le morceau sorte. À la 2e claque de la nouvelle série, le morceau jaillit !',
         },
         {
-          text: 'J’arrête et j’attends les pompiers',
+          text: 'J’arrête et j’attends les secours',
           next: 'e9',
           quality: 'dangereux',
           impact: -4,
@@ -286,10 +286,10 @@ export const scenario: Scenario = {
           next: 'e9c',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Tu perds de précieuses minutes sans massage. Envoie quelqu’un chercher le DAE et commence tout de suite.',
+          feedback: 'Tu perds de précieuses minutes sans massage. Envoie quelqu’un chercher le DAE et commence tout de suite. Mamadou te rattrape et y va à ta place.',
         },
         {
-          text: '« Inès, rappelle le 15 : il ne respire plus. Mamadou, va chercher le défibrillateur ! »',
+          text: '« Inès, préviens le 15 : il ne respire plus ! Mamadou, va chercher le défibrillateur ! »',
           next: 'e9c',
           quality: 'bon',
           impact: 0,
@@ -307,7 +307,7 @@ export const scenario: Scenario = {
     {
       id: 'e9c',
       phase: 'secourir',
-      narration: 'Les secours sont prévenus. Mamadou court vers la base vie. Bastien ne respire toujours pas.',
+      narration: 'Le 15 est prévenu. Mamadou est parti chercher le défibrillateur. Bastien ne respire toujours pas.',
       question: 'Que fais-tu en attendant le défibrillateur ?',
       choices: [
         {
@@ -358,7 +358,7 @@ export const scenario: Scenario = {
     {
       id: 'e11',
       phase: 'alerter',
-      narration: 'Inès te tend le téléphone : le médecin du 15 veut te parler.',
+      narration: 'On te tend le téléphone : le médecin du 15 veut te parler.',
       question: 'Que lui dis-tu ?',
       choices: [
         {
@@ -398,7 +398,7 @@ export const scenario: Scenario = {
           feedback: 'Parfait. Tu surveilles, tu réconfortes, et quelqu’un guide les secours jusqu’à vous.',
         },
         {
-          text: 'Je retourne finir mon casse-croûte, il a l’air d’aller mieux',
+          text: 'Je retourne travailler : il a l’air d’aller mieux',
           next: 'e12',
           quality: 'mauvais',
           impact: -1,
