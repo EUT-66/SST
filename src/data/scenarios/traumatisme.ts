@@ -55,11 +55,11 @@ export const scenario: Scenario = {
           feedback: 'Jamais ! Une douleur au cou après une chute peut cacher une lésion de la colonne. Chaque mouvement de la tête peut aggraver.',
         },
         {
-          text: 'Le secouer par les épaules pour qu’il reste réveillé',
+          text: 'Passer ta main sous sa nuque pour sentir si quelque chose est cassé',
           next: 'e3',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Il parle, il est conscient : inutile de le secouer. Après une chute, on évite toute manipulation.',
+          feedback: 'En glissant ta main, tu bouges sa tête. Ce n’est pas au SST de chercher une fracture : on lui demande où il a mal, sans le toucher.',
         },
         {
           text: 'Vérifier qu’il ne saigne pas, qu’il respire bien, et lui demander où il a mal, sans le bouger',
@@ -85,18 +85,18 @@ export const scenario: Scenario = {
           feedback: 'Les picotements dans les doigts sont un signe d’alerte : la moelle épinière est peut-être touchée. Chaque mouvement peut l’aggraver.',
         },
         {
+          text: 'Remettre sa tête bien droite avec tes mains',
+          next: 'fin-aggrave',
+          quality: 'dangereux',
+          impact: -3,
+          feedback: 'On ne replace pas la tête : on la maintient dans la position où on la trouve. Avec des picotements dans les doigts, la bouger, même pour la redresser, peut abîmer la moelle épinière.',
+        },
+        {
           text: 'Lui dire de ne plus bouger et lui tenir la tête à deux mains, là où elle est',
           next: 'e3',
           quality: 'bon',
           impact: 0,
           feedback: 'Tu rattrapes bien ton erreur. Tu stabilises la tête dans la position où elle se trouve, sans tirer ni la remettre droite.',
-        },
-        {
-          text: 'Remettre sa tête bien droite avec tes mains',
-          next: 'e3',
-          quality: 'mauvais',
-          impact: -2,
-          feedback: 'On ne replace pas la tête : on la maintient dans la position où on la trouve. La bouger, même pour la redresser, peut aggraver.',
         },
       ],
     },
@@ -108,18 +108,18 @@ export const scenario: Scenario = {
       question: 'Comment réagis-tu ?',
       choices: [
         {
+          text: 'Lui demander de rester allongé sans bouger la tête, lui expliquer pourquoi et le rassurer',
+          next: 'e4',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'Bravo. Tu lui demandes de ne pas bouger, surtout la tête, avec calme et fermeté. Il se sent écouté et accepte de rester allongé.',
+        },
+        {
           text: 'L’aider à s’asseoir contre le mur, il sera mieux',
           next: 'e3b',
           quality: 'dangereux',
           impact: -3,
           feedback: 'S’asseoir, c’est plier et tourner le dos et le cou. Avec une colonne peut-être blessée, c’est exactement ce qu’il faut éviter.',
-        },
-        {
-          text: 'Lui interdire de se lever, lui expliquer pourquoi et le rassurer',
-          next: 'e4',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'Bravo. Tu lui demandes de ne pas bouger, avec calme et fermeté. Il se sent écouté et accepte de rester allongé.',
         },
         {
           text: 'Le relever à deux et le porter jusqu’au camion pour l’emmener aux urgences',
@@ -175,18 +175,18 @@ export const scenario: Scenario = {
           feedback: 'Le chef peut être prévenu, mais l’alerte ne doit pas attendre. Inès doit d’abord appeler les secours.',
         },
         {
-          text: 'Demander à Inès d’appeler le 15 (ou le 112) et de revenir te dire ce qu’on lui a répondu',
-          next: 'e5',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Parfait : tu restes avec Malik, Inès alerte. Et tu t’assures que l’alerte a bien été donnée.',
-        },
-        {
-          text: 'Laisser Malik et partir téléphoner dans la cour, où ça capte mieux',
+          text: 'Appeler toi-même le 15 et demander à Inès de rester près de Malik',
           next: 'e5',
           quality: 'moyen',
           impact: -1,
-          feedback: 'Il fallait alerter, mais en laissant Malik seul, rien ne l’empêche de se relever. Mieux vaut faire alerter par Inès et rester près de lui.',
+          feedback: 'L’alerte part, mais c’est toi qui sais quoi faire pour Malik. Inès peut appeler pendant que tu restes près de lui. Tu lui passes le téléphone.',
+        },
+        {
+          text: 'Demander à Inès d’appeler le 15 (ou le 112), ici, près de toi',
+          next: 'e5',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Parfait : tu restes avec Malik, Inès alerte. À côté de toi, tu peux l’aider pour le message et tu sais que l’alerte est bien donnée.',
         },
       ],
     },
@@ -194,22 +194,22 @@ export const scenario: Scenario = {
       id: 'e5',
       phase: 'alerter',
       narration:
-        'Inès a le 15 au téléphone. Elle panique : « Qu’est-ce que je leur dis ? »',
+        'Inès a le 15 au téléphone, à côté de toi. Elle panique : « Qu’est-ce que je leur dis ? »',
       question: 'Quel message lui dictes-tu ?',
       choices: [
+        {
+          text: 'L’adresse et le hall, une chute d’escabeau, un blessé qui parle et a mal au dos et au cou, qu’on ne bouge pas. Puis attendre qu’on lui dise de raccrocher',
+          next: 'e6',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Message complet : le lieu, ce qui s’est passé, le nombre de victimes, son état et ce que tu fais déjà. Le médecin peut envoyer les bons moyens.',
+        },
         {
           text: '« Venez vite, un gars est tombé ! » puis raccrocher',
           next: 'e6',
           quality: 'mauvais',
           impact: -2,
           feedback: 'Sans adresse ni état de la victime, les secours perdent du temps. Et on ne raccroche jamais le premier.',
-        },
-        {
-          text: 'L’adresse et le hall, une chute d’escabeau, une victime consciente qui a mal au dos et au cou, qu’on ne bouge pas. Et ne pas raccrocher la première',
-          next: 'e6',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Message complet : le lieu, ce qui s’est passé, le nombre de victimes, son état et ce que tu fais déjà. Le médecin peut envoyer les bons moyens.',
         },
         {
           text: '« Il est tombé, mais il parle, ce n’est sûrement pas grave »',
@@ -224,7 +224,7 @@ export const scenario: Scenario = {
       id: 'e6',
       phase: 'secourir',
       narration:
-        'Les secours sont en route. Malik a peur et bouge un peu la tête pour te regarder.',
+        'Les secours sont en route. Malik a peur : il cherche ton regard et sa tête bouge un peu.',
       question: 'Que fais-tu en attendant ?',
       choices: [
         {
@@ -235,7 +235,7 @@ export const scenario: Scenario = {
           feedback: 'Pour glisser le blouson, il faut soulever la tête : c’est un mouvement de trop. On laisse la tête là où elle est.',
         },
         {
-          text: 'Te placer derrière sa tête et la maintenir à deux mains, dans la position où elle est',
+          text: 'Te placer derrière sa tête et la maintenir à deux mains, là où elle est',
           next: 'e7',
           quality: 'bon',
           impact: 1,
@@ -265,18 +265,18 @@ export const scenario: Scenario = {
           feedback: 'Pour boire, il doit lever la tête. Et s’il vomit ou perd connaissance, il peut s’étouffer. On ne donne pas à boire à un blessé.',
         },
         {
-          text: '« Non, on ne lui donne rien à boire. » Et tu expliques à Malik pourquoi, en le rassurant',
-          next: 'e8',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Bien. Pas d’eau, pas de médicament. Tu lui parles calmement : il comprend et reste tranquille.',
-        },
-        {
           text: '« Donne-lui plutôt un cachet pour la douleur »',
           next: 'e8',
           quality: 'mauvais',
           impact: -2,
           feedback: 'Le SST ne donne pas de médicament de lui-même. Il faudrait aussi le faire boire, donc lui bouger la tête.',
+        },
+        {
+          text: '« Non, on ne lui donne rien à boire. » Et tu expliques à Malik pourquoi, en le rassurant',
+          next: 'e8',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Bien. Pas d’eau, pas de médicament. Tu lui parles calmement : il comprend et reste tranquille.',
         },
       ],
     },
@@ -304,7 +304,7 @@ export const scenario: Scenario = {
         {
           text: 'De continuer son travail, tu gères',
           next: 'e9',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
           feedback: 'Tu ne peux pas tout faire en tenant sa tête. Inès peut le couvrir et accueillir les secours : c’est précieux.',
         },
@@ -355,18 +355,18 @@ export const scenario: Scenario = {
           feedback: 'Il respire : pas de massage cardiaque. Les compressions sont pour une victime qui ne respire pas.',
         },
         {
+          text: 'Le mettre en PLS, puisqu’il ne répond pas et respire',
+          next: 'fin-aggrave',
+          quality: 'dangereux',
+          impact: -4,
+          feedback: 'Il ne répond pas et respire, mais il est tombé : c’est traumatique. On le laisse sur le dos et on garde les voies aériennes libres.',
+        },
+        {
           text: 'Le laisser sur le dos, voies aériennes libres, tête maintenue, et faire rappeler le 15 par Inès pour dire qu’il a perdu connaissance',
           next: 'e11',
           quality: 'bon',
           impact: 1,
           feedback: 'Exactement : origine traumatique, donc sur le dos, voies aériennes libres. Et les secours doivent savoir que son état change.',
-        },
-        {
-          text: 'Le mettre en PLS, puisqu’il ne répond pas et respire',
-          next: 'fin-aggrave',
-          quality: 'dangereux',
-          impact: -4,
-          feedback: 'Piège ! Il est tombé : c’est traumatique. On le laisse sur le dos et on garde les voies aériennes libres.',
         },
       ],
     },
@@ -378,18 +378,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu quand ils arrivent ?',
       choices: [
         {
-          text: 'Lâcher la tête et te reculer pour leur laisser la place',
-          next: 'fin-sauve',
-          quality: 'moyen',
-          impact: -1,
-          feedback: 'Ton intention est bonne, mais lâcher d’un coup laisse la tête sans maintien. Attends qu’un secouriste prenne le relais.',
-        },
-        {
           text: 'Garder la tête jusqu’à ce qu’un pompier prenne le relais, et raconter : la chute, les douleurs, la perte de connaissance',
           next: 'fin-sauve',
           quality: 'bon',
           impact: 1,
           feedback: 'Parfait. Tu passes le relais sans lâcher la tête, et tes infos aident les secours à comprendre ce qui s’est passé.',
+        },
+        {
+          text: 'Lâcher la tête et te reculer pour leur laisser la place',
+          next: 'fin-sauve',
+          quality: 'moyen',
+          impact: -1,
+          feedback: 'Ton intention est bonne, mais lâcher d’un coup laisse la tête sans maintien. Attends qu’un secouriste prenne le relais.',
         },
       ],
     },
@@ -399,7 +399,7 @@ export const scenario: Scenario = {
       id: 'fin-sauve',
       outcome: 'sauve',
       title: 'Les secours prennent le relais',
-      text: 'Un pompier remplace tes mains. Ils posent un collier cervical et glissent Malik sur un matelas qui l’immobilise de la tête aux pieds. À l’hôpital, on trouve une vertèbre abîmée. Comme personne ne l’a bougé, sa moelle épinière est intacte : il remarchera.',
+      text: 'Un pompier remplace tes mains. Ils posent un collier cervical et glissent Malik sur un matelas qui l’immobilise de la tête aux pieds. À l’hôpital, on trouve une vertèbre du cou abîmée et un choc à la tête, qui explique sa perte de connaissance. Parce qu’il est resté immobile jusqu’aux secours, sa moelle épinière est protégée : avec des soins, il va récupérer.',
     },
     {
       id: 'fin-aggrave',
@@ -436,7 +436,7 @@ export const scenario: Scenario = {
       question: 'Quelle était la situation dangereuse ?',
       choices: [
         { text: 'Inès travaillait dans la pièce d’à côté', correct: false },
-        { text: 'Malik perçait au plafond, en haut d’un escabeau, en se penchant en arrière', correct: true },
+        { text: 'Malik perçait au plafond, en haut d’un escabeau, les bras levés', correct: true },
         { text: 'Le hall de l’immeuble était froid', correct: false },
       ],
       explanation: 'La situation dangereuse, c’est quand une personne est exposée au danger : Malik en hauteur, en équilibre précaire pour atteindre le plafond.',
@@ -457,9 +457,9 @@ export const scenario: Scenario = {
       choices: [
         { text: 'Un escabeau abîmé', correct: false },
         { text: 'Un retard sur le chantier', correct: false },
-        { text: 'Un traumatisme du dos et du cou', correct: true },
+        { text: 'Un traumatisme du cou, du dos et de la tête', correct: true },
       ],
-      explanation: 'Le dommage, c’est l’atteinte à la santé : un traumatisme de la colonne, au dos et au cou. Une plateforme avec garde-corps aurait évité la chute.',
+      explanation: 'Le dommage, c’est l’atteinte à la santé : un traumatisme de la colonne et un choc à la tête. Une plateforme avec garde-corps aurait évité la chute.',
     },
   ],
 };

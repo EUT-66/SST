@@ -18,11 +18,11 @@ export const scenario: Scenario = {
       question: 'Que fais-tu en premier ?',
       choices: [
         {
-          text: 'Tu passes par-dessus la table pour attraper Mathis',
+          text: 'Tu enlèves vite les chutes de bois restées près de la lame',
           next: 'fin-surAccident',
           quality: 'dangereux',
           impact: -3,
-          feedback: 'La lame tourne encore. Passer le bras ou le corps au-dessus, c’est risquer de te faire happer. On supprime d’abord le danger.',
+          feedback: 'La lame tourne encore. Mettre la main près d’elle, c’est risquer de te faire happer. On supprime d’abord le danger.',
         },
         {
           text: 'Tu appuies sur le bouton d’arrêt d’urgence de la scie',
@@ -32,11 +32,11 @@ export const scenario: Scenario = {
           feedback: 'Bien. Le bouton d’arrêt d’urgence est fait pour ça : en une seconde, le danger est supprimé, sans te mettre en risque.',
         },
         {
-          text: 'Tu cries à Yanis d’aller couper le courant au coffret du chantier',
+          text: 'Tu cours couper le courant au coffret électrique du chantier',
           next: 'e2',
           quality: 'moyen',
           impact: -1,
-          feedback: 'Couper le courant arrête bien la scie, mais le coffret est loin. L’arrêt d’urgence, juste à côté de toi, est plus rapide.',
+          feedback: 'Couper le courant arrête bien la scie, mais le coffret est loin et Mathis reste seul. L’arrêt d’urgence, juste à côté de toi, est plus rapide.',
         },
         {
           text: 'Tu tires Mathis par le bras pour l’éloigner de la scie',
@@ -124,16 +124,9 @@ export const scenario: Scenario = {
         {
           text: 'Tu cherches un garrot dans la trousse',
           next: 'fin-aggrave',
-          quality: 'mauvais',
-          impact: -2,
+          quality: 'dangereux',
+          impact: -3,
           feedback: 'Un garrot se pose sur un bras ou une jambe, jamais sur le ventre. Pendant que tu cherches, le sang continue de couler.',
-        },
-        {
-          text: 'Tu appuies fort sur la plaie avec ta paume, gant mis si tu peux, et tu l’allonges',
-          next: 'e3c',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'C’est le bon réflexe : compression directe, tout de suite, et victime allongée. Le saignement est arrêté.',
         },
         {
           text: 'Tu remets le morceau de bois dans la plaie',
@@ -141,6 +134,13 @@ export const scenario: Scenario = {
           quality: 'dangereux',
           impact: -4,
           feedback: 'Surtout pas : tu ajoutes une nouvelle blessure et tu n’arrêtes pas le saignement. Il faut comprimer.',
+        },
+        {
+          text: 'Tu appuies fort sur la plaie avec ta paume, protégée si possible, et tu l’allonges',
+          next: 'e3c',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'C’est le bon réflexe : compression directe, tout de suite, et victime allongée. Sous ta main, le sang s’arrête.',
         },
       ],
     },
@@ -154,16 +154,16 @@ export const scenario: Scenario = {
         {
           text: 'Tu lâches la plaie pour appeler toi-même',
           next: 'e3d',
-          quality: 'dangereux',
-          impact: -3,
-          feedback: 'Dès que tu lâches, ça saigne de nouveau. Quand quelqu’un est là, tu fais alerter et tu gardes la compression.',
+          quality: 'mauvais',
+          impact: -2,
+          feedback: 'Dès que tu lâches, ça saigne de nouveau. Tu reprends vite la compression, mais Mathis a encore perdu du sang. Quand quelqu’un est là, tu fais alerter et tu gardes la compression.',
         },
         {
           text: 'Tu fais appeler le 15 par Yanis et tu continues d’appuyer',
           next: 'e3d',
           quality: 'bon',
           impact: 0,
-          feedback: 'Parfait : Yanis alerte, toi tu comprimes. Il donne le lieu, ce qui s’est passé, l’état de Mathis et dit que tu comprimes la plaie.',
+          feedback: 'Parfait : Yanis alerte, toi tu comprimes. Il donne le lieu, ce qui s’est passé, le nombre de victimes, l’état de Mathis et ce que tu fais. Il ne raccroche pas le premier.',
         },
       ],
     },
@@ -175,18 +175,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu en attendant les secours ?',
       choices: [
         {
-          text: 'Tu lui donnes un peu d’eau pour le calmer',
-          next: 'fin-justesse',
-          quality: 'mauvais',
-          impact: -1,
-          feedback: 'On ne donne pas à boire à une victime blessée au ventre. Il pourrait devoir être opéré.',
-        },
-        {
           text: 'Tu gardes la compression, tu le fais couvrir, tu lui parles, et Yanis va ouvrir',
           next: 'fin-justesse',
           quality: 'bon',
           impact: 1,
           feedback: 'Oui : la compression ne s’arrête pas avant les secours. Tu couvres, tu rassures, et quelqu’un guide les secours.',
+        },
+        {
+          text: 'Tu lui donnes un peu d’eau pour le calmer',
+          next: 'fin-justesse',
+          quality: 'mauvais',
+          impact: -1,
+          feedback: 'On ne donne pas à boire à une victime blessée au ventre. Il pourrait devoir être opéré.',
         },
         {
           text: 'Tu lâches la compression pour aller toi-même ouvrir le portail',
@@ -308,7 +308,7 @@ export const scenario: Scenario = {
           feedback: 'Trop court : les secours ne savent ni où aller, ni quoi apporter. Et on ne raccroche jamais le premier.',
         },
         {
-          text: 'L’adresse et l’accès, un morceau de bois planté dans le ventre, un blessé conscient qui saigne peu, allongé jambes fléchies, bois laissé en place',
+          text: 'Le lieu et l’accès, ce qui s’est passé, un blessé conscient, bois planté dans le ventre, ce que vous avez fait',
           next: 'e7',
           quality: 'bon',
           impact: 0,
@@ -318,7 +318,7 @@ export const scenario: Scenario = {
           text: 'Il demande au médecin si on peut retirer le bois',
           next: 'e7',
           quality: 'moyen',
-          impact: 0,
+          impact: -1,
           feedback: 'Le médecin répondra non. Mieux vaut d’abord donner le message complet : le lieu, ce qui s’est passé, l’état de Mathis et ce que vous avez fait.',
         },
       ],
@@ -360,18 +360,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'Tu le laisses se relever, s’il se sent mieux',
-          next: 'e4b',
-          quality: 'dangereux',
-          impact: -3,
-          feedback: 'Il doit garder la position d’attente jusqu’aux secours. Debout, il risque le malaise.',
-        },
-        {
           text: 'Tu le couvres, tu ne lui donnes pas à boire, tu lui parles et tu le rassures',
           next: 'e9',
           quality: 'bon',
           impact: 1,
           feedback: 'Oui : couvrir, réconforter, garder la position. Pas de boisson, car il sera peut-être opéré.',
+        },
+        {
+          text: 'Tu le laisses se relever, s’il se sent mieux',
+          next: 'fin-aggrave',
+          quality: 'dangereux',
+          impact: -3,
+          feedback: 'Il doit garder la position d’attente jusqu’aux secours. Debout, il fait un malaise, tombe, et le bois bouge dans son ventre.',
         },
         {
           text: 'Tu lui donnes quelques gorgées d’eau',
@@ -392,16 +392,9 @@ export const scenario: Scenario = {
         {
           text: 'Tu le tournes sur le côté pour qu’il soit mieux',
           next: 'fin-aggrave',
-          quality: 'mauvais',
-          impact: -2,
+          quality: 'dangereux',
+          impact: -3,
           feedback: 'Il répond encore : pas de PLS. En le tournant, tu fais bouger le bois dans son ventre. Il garde la position d’attente.',
-        },
-        {
-          text: 'Tu continues de lui parler, tu vérifies qu’il répond et respire, et Yanis rappelle le 15 pour signaler le changement',
-          next: 'fin-sauve',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'C’est ça, surveiller : tu observes et tu préviens les secours si l’état change. Ils pourront adapter leurs moyens.',
         },
         {
           text: 'Tu le secoues pour le garder bien réveillé',
@@ -409,6 +402,13 @@ export const scenario: Scenario = {
           quality: 'mauvais',
           impact: -1,
           feedback: 'Le secouer fait bouger le bois et lui fait mal. Parle-lui, pose-lui des questions : ça suffit pour vérifier qu’il répond.',
+        },
+        {
+          text: 'Tu lui parles, tu vérifies qu’il répond et respire, et Yanis rappelle le 15 pour signaler le changement',
+          next: 'fin-sauve',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'C’est ça, surveiller : tu observes et tu préviens les secours si l’état change. Ils pourront adapter leurs moyens.',
         },
       ],
     },
