@@ -12,6 +12,7 @@ import {
   UserCircle,
   Users,
   X,
+  Gamepad2,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
@@ -51,6 +52,7 @@ export default function Layout() {
     { to: '/cours', label: 'Supports de cours', icon: <BookOpen className="h-5 w-5" /> },
     { to: '/qcm', label: 'QCM', icon: <ListChecks className="h-5 w-5" /> },
     { to: '/cas', label: 'Cas pratiques', icon: <Briefcase className="h-5 w-5" /> },
+    { to: '/simulations', label: 'Simulations', icon: <Gamepad2 className="h-5 w-5" /> },
   ];
   const admin: NavItem[] = [];
   if (can('manageUsers')) admin.push({ to: '/admin/utilisateurs', label: 'Utilisateurs', icon: <Users className="h-5 w-5" /> });

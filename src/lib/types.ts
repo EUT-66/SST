@@ -378,3 +378,61 @@ export interface AppSettings {
   logoRight?: string | null;
   contentVersion?: number;
 }
+
+// ---------------------------------------------------------------- Simulations (jeu d'intervention sur téléphone)
+
+export type ScenarioPhase = 'proteger' | 'examiner' | 'alerter' | 'secourir' | 'surveiller';
+/** Qualité d'un choix : bon geste, acceptable mais pas le meilleur, erreur, erreur grave ou dangereuse. */
+export type ChoiceQuality = 'bon' | 'moyen' | 'mauvais' | 'dangereux';
+export type ScenarioOutcome = 'sauve' | 'aggrave' | 'deces' | 'sur_accident';
+
+export interface ScenarioChoice {
+  text: string;
+  /** Étape ou fin suivante. */
+  next: string;
+  quality: ChoiceQuality;
+  /** Effet sur l'état de la victime (de -4 à +2). */
+  impact: number;
+  /** Explication montrée juste après le choix. */
+  feedback: string;
+}
+
+export interface ScenarioStep {
+  id: string;
+  phase: ScenarioPhase;
+  /** Ce qui se passe, au tutoiement. */
+  narration: string;
+  question: string;
+  choices: ScenarioChoice[];
+}
+
+export interface ScenarioEnding {
+  id: string;
+  outcome: ScenarioOutcome;
+  title: string;
+  text: string;
+}
+
+export interface AnalysisItem {
+  key: 'danger' | 'situation' | 'evenement' | 'dommage';
+  question: string;
+  choices: { text: string; correct: boolean }[];
+  explanation: string;
+}
+
+export interface Scenario {
+  id: string;
+  title: string;
+  theme: import('./secourirThemes').SecourirTheme;
+  /** Vide = tous les métiers. */
+  tradeIds: string[];
+  /** Une phrase pour la liste. */
+  summary: string;
+  /** État initial de la victime, de 1 (très grave) à 10 (bon). */
+  victimStart: number;
+  start: string;
+  steps: ScenarioStep[];
+  endings: ScenarioEnding[];
+  /** Analyse après l'intervention : danger, situation dangereuse, événement, dommage. */
+  analysis: AnalysisItem[];
+}

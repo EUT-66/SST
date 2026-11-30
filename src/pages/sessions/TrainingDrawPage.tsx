@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { ArrowLeft, Dices, Dumbbell, ExternalLink, Eye, EyeOff, ListOrdered, Maximize, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Dices, Dumbbell, ExternalLink, Eye, EyeOff, ListOrdered, Maximize, RotateCcw, Shuffle, Smartphone, Sparkles } from 'lucide-react';
+import QrCode from '../../components/QrCode';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CaseSheet from '../../components/CaseSheet';
@@ -41,6 +42,7 @@ export default function TrainingDrawPage() {
   const [showCase, setShowCase] = useState<PracticalCase | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const [drawingAll, setDrawingAll] = useState(false);
 
   const state = useMemo(() => (session ? { ...emptyTraining(session), ...(training.data ?? {}) } : null), [session, training.data]);
@@ -158,6 +160,9 @@ export default function TrainingDrawPage() {
             />
             Garder secrets les cas tirés pour la certification
           </label>
+          <button className="btn-ghost btn-sm" onClick={() => setSimOpen(true)}>
+            <Smartphone className="h-4 w-4" /> Simulations sur téléphone
+          </button>
           <button className="btn-ghost btn-sm" onClick={fullscreen}>
             <Maximize className="h-4 w-4" /> Plein écran
           </button>
@@ -296,6 +301,8 @@ export default function TrainingDrawPage() {
 
       {showCase && <CaseModal kase={showCase} onClose={() => setShowCase(null)} />}
 
+      {simOpen && <SimulationsQr tradeId={session.tradeId} excluded={state.excludedThemes ?? []} onClose={() => setSimOpen(false)} />}
+
       <Modal
         open={orderOpen}
         onClose={() => setOrderOpen(false)}
@@ -382,6 +389,39 @@ function CaseModal({ kase, onClose }: { kase: PracticalCase; onClose: () => void
           </ul>
         </div>
       )}
+    </Modal>
+  );
+}
+
+/** QR code des simulations à jouer seul sur téléphone, avec le métier et les situations déjà vues. */
+function SimulationsQr({ tradeId, excluded, onClose }: { tradeId: string; excluded: string[]; onClose: () => void }) {
+  const q = new URLSearchParams({ metier: tradeId, ...(excluded.length ? { exclure: excluded.join(',') } : {}) });
+  const url = `${window.location.origin}/simulations?${q}`;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title="Simulations à faire seul sur téléphone"
+      footer={
+        <>
+          <a href={url} target="_blank" rel="noreferrer" className="btn-ghost">
+            <ExternalLink className="h-4 w-4" /> Essayer
+          </a>
+          <button className="btn-primary" onClick={onClose}>
+            Fermer
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center gap-3 text-center">
+        <QrCode value={url} label="QR code des simulations" className="h-[min(50vh,70vw)] w-[min(50vh,70vw)]" />
+        <p className="text-sm text-ink-soft">
+          Les apprentis scannent le QR code : sans compte, ils jouent des interventions à choix (protéger, examiner, alerter, secourir) et voient
+          à chaque fois si leur décision aide ou aggrave l’état de la victime. Seules les situations déjà vues sont proposées.
+        </p>
+        <p className="break-all text-xs text-ink-muted">{url}</p>
+      </div>
     </Modal>
   );
 }
