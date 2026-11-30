@@ -45,21 +45,21 @@ export const scenario: Scenario = {
       phase: 'examiner',
       narration:
         'Yanis est debout, blanc comme un linge. Le sang coule en flot entre ses doigts et forme une flaque sur la dalle. Il te dit : « J’ai glissé, ça saigne trop ! »',
-      question: 'Qu’est-ce qui menace sa vie tout de suite ?',
+      question: 'Que constates-tu en premier ?',
       choices: [
+        {
+          text: 'Il saigne abondamment : il faut arrêter le sang tout de suite.',
+          next: 'e3',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Exactement. « Saigne-t-il abondamment ? », c’est la première question de l’examen. Un saignement abondant passe avant tout le reste.',
+        },
         {
           text: 'Je vérifie d’abord s’il respire bien.',
           next: 'e3',
           quality: 'mauvais',
           impact: -1,
           feedback: 'Il te parle : il respire. La première question de l’examen, c’est « saigne-t-il abondamment ? ». Ici la réponse est oui, et il faut agir tout de suite.',
-        },
-        {
-          text: 'Il saigne abondamment : il faut arrêter le sang tout de suite.',
-          next: 'e3',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Exactement. Un saignement abondant, c’est une urgence vitale : il passe avant tout le reste.',
         },
         {
           text: 'Je pars chercher la trousse de secours au bungalow.',
@@ -85,18 +85,11 @@ export const scenario: Scenario = {
           feedback: 'Un chiffon posé ne suffit pas. Pour arrêter le sang, il faut appuyer fort, directement sur la plaie.',
         },
         {
-          text: 'J’enfile le gant et j’appuie fort avec la paume, directement sur la plaie.',
-          next: 'e4',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'C’est le bon geste : compression directe, forte, avec la main protégée. Le flot de sang ralentit.',
-        },
-        {
           text: 'J’appuie fort sur la plaie à mains nues, sans perdre une seconde.',
           next: 'e4',
           quality: 'moyen',
           impact: 0,
-          feedback: 'Le geste arrête le sang, c’est l’essentiel. Mais le gant ne prenait que deux secondes : protège ta main si possible, et lave-toi les mains après.',
+          feedback: 'Le geste freine le sang, c’est l’essentiel. Mais le gant était dans ta poche : protège ta main si possible, et lave-toi les mains après.',
         },
         {
           text: 'Je serre fort le haut de son bras, loin de la plaie.',
@@ -105,35 +98,42 @@ export const scenario: Scenario = {
           impact: -2,
           feedback: 'Appuyer loin de la plaie n’arrête pas le sang. La compression se fait directement sur l’endroit qui saigne.',
         },
+        {
+          text: 'J’enfile le gant et j’appuie fort avec la paume, directement sur la plaie.',
+          next: 'e4',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'C’est le bon geste : compression directe, forte, avec la main protégée. Le flot de sang ralentit.',
+        },
       ],
     },
     {
       id: 'e3b',
       phase: 'secourir',
       narration:
-        'Le sang continue de couler et traverse le chiffon. Yanis pâlit encore et ses jambes tremblent. « Ça ne s’arrête pas… »',
+        'Le sang continue de couler sur la dalle : ton geste ne l’arrête pas. Yanis pâlit encore et ses jambes tremblent. « Ça ne s’arrête pas… »',
       question: 'Que fais-tu maintenant ?',
       choices: [
         {
-          text: 'J’attends les secours, le chiffon finira par arrêter le sang.',
+          text: 'Je garde ma position, ça va bien finir par s’arrêter.',
           next: 'fin-aggrave',
           quality: 'dangereux',
           impact: -4,
-          feedback: 'Le chiffon seul n’arrête rien. Yanis perd trop de sang en attendant : son état s’aggrave vite.',
+          feedback: 'Ce que tu fais n’arrête rien. Yanis perd trop de sang en attendant : son état s’aggrave vite.',
         },
         {
-          text: 'Je mets ma main protégée sur la plaie et j’appuie fort, directement.',
+          text: 'Je pars chercher un pansement dans la trousse.',
+          next: 'e3b',
+          quality: 'mauvais',
+          impact: -1,
+          feedback: 'Pendant ce temps, le sang coule sans rien pour l’arrêter. D’abord ta main sur la plaie, le matériel viendra après.',
+        },
+        {
+          text: 'J’enfile le gant et j’appuie fort avec la paume, directement sur la plaie.',
           next: 'e4',
           quality: 'bon',
           impact: 1,
           feedback: 'Tu as corrigé ton geste : une compression forte, directement sur la plaie. Le saignement ralentit.',
-        },
-        {
-          text: 'J’enlève le chiffon pour regarder la plaie de plus près.',
-          next: 'e3b',
-          quality: 'mauvais',
-          impact: -1,
-          feedback: 'Regarder la plaie ne sert à rien et fait perdre du temps. Le sang coule de plus belle : il faut comprimer.',
         },
       ],
     },
@@ -146,17 +146,17 @@ export const scenario: Scenario = {
       choices: [
         {
           text: 'Je l’assois sur un tréteau à côté.',
-          next: 'e5',
-          quality: 'moyen',
+          next: 'e4b',
+          quality: 'mauvais',
           impact: -1,
-          feedback: 'Assis, c’est mieux que debout, mais il peut encore tomber. Quand on saigne beaucoup, on allonge la victime.',
+          feedback: 'Assis sur un tréteau, il peut encore tomber. Quand on saigne abondamment, on allonge la victime.',
         },
         {
           text: 'Je le laisse marcher jusqu’au bungalow, en le tenant.',
           next: 'e4b',
           quality: 'dangereux',
           impact: -3,
-          feedback: 'Debout, avec tout ce sang perdu, il risque de faire un malaise. Et en marchant, ta compression ne tient pas.',
+          feedback: 'Debout, avec tout ce sang perdu, il risque de faire un malaise. Et en marchant, ta compression ne tient pas. On allonge la victime sur place.',
         },
         {
           text: 'Je l’aide à s’allonger par terre, sans relâcher la compression.',
@@ -171,7 +171,7 @@ export const scenario: Scenario = {
       id: 'e4b',
       phase: 'secourir',
       narration:
-        'Après trois pas, Yanis s’effondre au sol. Ta main a glissé de la plaie : le sang gicle de nouveau. Il ouvre les yeux, très pâle.',
+        'D’un coup, les jambes de Yanis lâchent et il glisse au sol. Ta main a quitté la plaie : le sang gicle de nouveau. Il ouvre les yeux, très pâle.',
       question: 'Vite, que fais-tu ?',
       choices: [
         {
@@ -193,7 +193,7 @@ export const scenario: Scenario = {
           next: 'e5',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Pendant que tu cours, le sang coule sans rien pour l’arrêter. D’abord ta main, ensuite le matériel.',
+          feedback: 'Pendant que tu cours, le sang coule sans rien pour l’arrêter. À ton retour, tu comprimes enfin, mais il a encore perdu du sang. D’abord ta main, ensuite le matériel.',
         },
       ],
     },
@@ -235,18 +235,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'Je passe le téléphone à Mélissa et je recomprime fort la plaie.',
-          next: 'e6',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'Bon réflexe : Mélissa continue l’appel et suit les consignes du médecin, toi tu arrêtes le sang.',
-        },
-        {
           text: 'Je demande à Yanis d’appuyer lui-même pendant que je finis l’appel.',
           next: 'e6',
           quality: 'moyen',
           impact: -1,
           feedback: 'Faire comprimer la victime, c’est possible. Mais Yanis faiblit et appuie mal. Mélissa pouvait prendre le téléphone.',
+        },
+        {
+          text: 'Je passe le téléphone à Mélissa et je recomprime fort la plaie.',
+          next: 'e6',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'Bon réflexe : Mélissa continue l’appel et suit les consignes du médecin, toi tu arrêtes le sang.',
         },
         {
           text: 'Je finis tranquillement l’appel, je comprimerai après.',
@@ -317,18 +317,18 @@ export const scenario: Scenario = {
       question: 'Et maintenant ?',
       choices: [
         {
-          text: 'Je le desserre un peu pour qu’il ait moins mal.',
-          next: 'e7b',
-          quality: 'dangereux',
-          impact: -3,
-          feedback: 'Un garrot ne se desserre jamais. Seuls les secours y touchent. Tu comprends sa douleur, mais tu le rassures sans desserrer.',
-        },
-        {
           text: 'Je note l’heure de pose et je laisse le garrot bien visible.',
           next: 'e8',
           quality: 'bon',
           impact: 0,
           feedback: 'Parfait. Les secours doivent savoir depuis quand le garrot est posé, et le voir tout de suite. Tu n’y touches plus.',
+        },
+        {
+          text: 'Je le desserre un peu pour qu’il ait moins mal.',
+          next: 'e7b',
+          quality: 'dangereux',
+          impact: -3,
+          feedback: 'Un garrot ne se desserre jamais. Seuls les secours y touchent. Tu comprends sa douleur, mais tu le rassures sans desserrer.',
         },
         {
           text: 'Je cache le bras sous ma veste pour qu’il ne voie pas le sang.',
@@ -346,18 +346,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'J’enlève le garrot et je recomprime à la main.',
-          next: 'fin-aggrave',
-          quality: 'mauvais',
-          impact: -2,
-          feedback: 'La compression à la main ne marchait déjà pas. Sans garrot, Yanis recommence à perdre beaucoup de sang.',
-        },
-        {
-          text: 'Je resserre tout de suite jusqu’à l’arrêt du sang et je n’y touche plus.',
+          text: 'Je resserre jusqu’à l’arrêt du sang, je note l’heure et je n’y touche plus.',
           next: 'e8',
           quality: 'bon',
           impact: 1,
-          feedback: 'Tu as rattrapé ton erreur. Tu notes l’heure de pose, tu laisses le garrot visible et tu ne le desserres plus.',
+          feedback: 'Tu as rattrapé ton erreur. Le garrot reste serré et visible, et les secours sauront depuis quand il est posé.',
+        },
+        {
+          text: 'J’enlève le garrot et je recomprime à la main.',
+          next: 'fin-aggrave',
+          quality: 'dangereux',
+          impact: -3,
+          feedback: 'La compression à la main ne marchait déjà pas. Sans garrot, Yanis recommence à perdre beaucoup de sang.',
         },
         {
           text: 'Je laisse comme ça, le sang va bien finir par s’arrêter.',
@@ -379,14 +379,7 @@ export const scenario: Scenario = {
           next: 'e9',
           quality: 'mauvais',
           impact: -1,
-          feedback: 'On ne donne rien à boire à une victime qui va peut-être être opérée. Tu peux lui humecter les lèvres si les secours te le disent.',
-        },
-        {
-          text: 'Je le couvre sans cacher le garrot, je lui parle et je le surveille.',
-          next: 'e9',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'Très bien. Tu le protèges du froid, tu le rassures, et tu surveilles qu’il répond, qu’il respire et que le sang ne coule plus. Si son état change, on rappelle les secours.',
+          feedback: 'On ne donne rien à boire : il sera peut-être opéré. Explique-lui pourquoi et suis les conseils des secours.',
         },
         {
           text: 'Je retourne ranger la scie pendant qu’il se repose.',
@@ -394,6 +387,13 @@ export const scenario: Scenario = {
           quality: 'mauvais',
           impact: -2,
           feedback: 'Ton rôle, c’est de rester près de Yanis jusqu’aux secours. Son état peut changer d’une minute à l’autre.',
+        },
+        {
+          text: 'Je le couvre sans cacher le garrot, je lui parle et je le surveille.',
+          next: 'e9',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'Très bien. Tu le protèges du froid, tu le rassures, et tu surveilles qu’il répond, qu’il respire et que le sang ne coule plus. Si son état change, on rappelle les secours.',
         },
       ],
     },
@@ -404,11 +404,18 @@ export const scenario: Scenario = {
       question: 'Comment aides-tu les secours à arriver vite ?',
       choices: [
         {
-          text: 'J’enlève le garrot pour que les pompiers voient bien la plaie.',
+          text: 'J’enlève le garrot pour que les secours voient bien la plaie.',
           next: 'fin-aggrave',
           quality: 'dangereux',
           impact: -4,
-          feedback: 'Surtout pas ! Le sang regicle aussitôt. Le garrot, c’est les secours qui s’en occupent.',
+          feedback: 'Surtout pas ! Le sang gicle de nouveau aussitôt. Le garrot, seuls les secours y touchent.',
+        },
+        {
+          text: 'Je ne fais rien de spécial, ils vont bien nous trouver.',
+          next: 'fin-sauve',
+          quality: 'mauvais',
+          impact: -1,
+          feedback: 'Les secours perdent du temps à chercher le blessé sur le chantier. Il faut toujours envoyer quelqu’un à leur rencontre.',
         },
         {
           text: 'Je demande à Mélissa d’aller au portail pour les guider jusqu’ici.',
@@ -416,13 +423,6 @@ export const scenario: Scenario = {
           quality: 'bon',
           impact: 1,
           feedback: 'Bien joué. Quelqu’un accueille les secours et leur ouvre le chemin, pendant que tu restes près de Yanis.',
-        },
-        {
-          text: 'Je ne fais rien de spécial, ils vont bien nous trouver.',
-          next: 'fin-sauve',
-          quality: 'mauvais',
-          impact: -1,
-          feedback: 'Les secours perdent plusieurs minutes à chercher le blessé sur le chantier. Il faut toujours envoyer quelqu’un à leur rencontre.',
         },
       ],
     },
@@ -432,7 +432,7 @@ export const scenario: Scenario = {
       id: 'fin-sauve',
       outcome: 'sauve',
       title: 'Les secours prennent le relais',
-      text: 'Les secours arrivent près de Yanis. Tu leur donnes l’heure de pose du garrot. Ils le prennent en charge et l’emmènent à l’hôpital. Grâce à ton action rapide, il a gardé assez de sang : il s’en sortira.',
+      text: 'Les secours arrivent près de Yanis. Tu leur dis ce que tu as fait et depuis quand le garrot est posé. Ils le prennent en charge et l’emmènent à l’hôpital. Grâce à ton action rapide, il a gardé assez de sang : il s’en sortira.',
     },
     {
       id: 'fin-aggrave',

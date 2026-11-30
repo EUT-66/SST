@@ -91,7 +91,7 @@ export const scenario: Scenario = {
       id: 'e6',
       phase: 'secourir',
       narration:
-        'Inès est sûre d’elle : « Il était descendu de l’escabeau. Il m’a dit qu’il avait mal à la tête et envie de vomir. Il s’est assis contre le mur, puis il s’est allongé tout doucement. Il ne s’est pas cogné. » Ce n’est donc pas une chute : c’est un malaise, sûrement dû au gaz.',
+        'Inès est sûre d’elle : « Il était descendu de l’escabeau. Il m’a dit qu’il avait mal à la tête et envie de vomir. Il s’est assis contre le mur, puis il s’est allongé tout doucement. Il ne s’est pas cogné. » Ce n’est donc pas une chute : c’est le gaz qui lui a fait perdre connaissance.',
       question: 'Que fais-tu pour Yanis ?',
       choices: [
         { text: 'L’asseoir contre le mur et lui faire boire de l’eau', next: 'e6b', quality: 'dangereux', impact: -3, feedback: 'Il ne répond pas : il ne peut pas avaler. L’eau peut partir dans ses poumons, et assis, sa tête tombe en avant et bloque sa respiration.' },
@@ -126,7 +126,7 @@ export const scenario: Scenario = {
       narration: 'Les secours sont en route. Yanis est toujours en PLS, il respire doucement.',
       question: 'Que fais-tu en attendant les secours ?',
       choices: [
-        { text: 'Retourner ranger le matériel dans le garage', next: 'e10', quality: 'mauvais', impact: -2, feedback: 'Tu laisses Yanis seul : personne ne voit si sa respiration change. Et l’air du garage est encore mauvais.' },
+        { text: 'Aller avec Inès au portail pour guider les secours', next: 'e10', quality: 'mauvais', impact: -2, feedback: 'Tu laisses Yanis seul : personne ne voit si sa respiration change. Une seule personne va au-devant des secours, l’autre reste près de la victime.' },
         { text: 'Rester près de lui, le couvrir, regarder sa respiration sans arrêt ; Inès va au portail accueillir les secours', next: 'e9', quality: 'bon', impact: 1, feedback: 'Exactement. La surveillance doit être permanente, et quelqu’un guide les secours jusqu’à vous.' },
         { text: 'Vérifier sa respiration toutes les cinq minutes en téléphonant au chef', next: 'e9', quality: 'moyen', impact: -1, feedback: 'Prévenir le chef, d’accord, mais pas en surveillant de loin : sa respiration peut s’arrêter à tout moment. Il faut le regarder en permanence.' },
       ],
@@ -148,7 +148,7 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         { text: 'Le remettre en PLS et attendre les secours', next: 'fin-deces', quality: 'dangereux', impact: -4, feedback: 'La PLS, c’est pour une victime qui respire. Sans respiration, sans massage, le cerveau meurt en quelques minutes.' },
-        { text: 'Masser tout de suite, seul, sans rien demander à Inès', next: 'e11', quality: 'moyen', impact: -1, feedback: 'Masser vite, c’est essentiel. Mais il fallait aussi faire prévenir les secours du changement et faire apporter le défibrillateur : tu perds du temps pour le DAE.' },
+        { text: 'Masser tout de suite, seul, sans rien demander à Inès', next: 'e11', quality: 'mauvais', impact: -1, feedback: 'Masser vite, c’est essentiel. Mais il fallait faire prévenir les secours du changement et faire apporter le défibrillateur. Heureusement, Inès y pense seule : du temps est perdu pour le DAE.' },
         { text: 'Inès rappelle les secours et va chercher le défibrillateur ; tu commences 30 compressions et 2 insufflations', next: 'e11', quality: 'bon', impact: 1, feedback: 'Exactement : faire alerter, faire apporter le DAE, et masser sans attendre.' },
       ],
     },

@@ -14,7 +14,7 @@ export const scenario: Scenario = {
       id: 'e1',
       phase: 'proteger',
       narration:
-        'Il a plu toute la nuit sur le chantier. Karim branche la bétonnière sur le coffret électrique de chantier avec une vieille rallonge, écrasée par une brouette. Tu entends un cri : il s’effondre dans la flaque, la main encore sur la rallonge, là où la gaine est ouverte.',
+        'Il a plu toute la nuit sur le chantier. Les pieds dans une flaque, Karim branche la bétonnière sur le coffret électrique avec une vieille rallonge, écrasée par une brouette. Tu es à deux pas du coffret. Un cri : il s’effondre dans la flaque, la main encore sur la rallonge, là où la gaine est ouverte.',
       question: 'Que fais-tu en premier ?',
       choices: [
         {
@@ -36,7 +36,7 @@ export const scenario: Scenario = {
           next: 'e2',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Tu ne t’es pas mis en danger, mais tu as perdu une minute précieuse. Le coffret était à deux pas : couper le courant, tu pouvais le faire tout de suite et sans risque.',
+          feedback: 'Le chef revient avec toi et coupe le courant, mais une minute précieuse est perdue. Le coffret était à deux pas : tu pouvais couper le courant tout de suite, sans risque.',
         },
       ],
     },
@@ -44,7 +44,7 @@ export const scenario: Scenario = {
       id: 'e2',
       phase: 'examiner',
       narration:
-        'Le voyant du coffret est éteint, la bétonnière s’est arrêtée. Karim est allongé sur le côté, immobile. Tu ne vois pas de sang qui coule et il n’a rien dans la bouche. Paul, son collègue, arrive en courant.',
+        'Le courant est coupé : le voyant du coffret est éteint, la bétonnière s’est arrêtée. Karim est allongé sur le côté, immobile. Il ne saigne pas et ne fait aucun bruit d’étouffement. Paul, son collègue, SST lui aussi, arrive en courant.',
       question: 'Que fais-tu maintenant ?',
       choices: [
         {
@@ -79,12 +79,12 @@ export const scenario: Scenario = {
         {
           text: 'Je cherche son pouls au poignet',
           next: 'e4',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
           feedback: 'Le SST ne cherche pas le pouls : c’est long et peu fiable. Il regarde si la victime respire.',
         },
         {
-          text: 'Je le mets sur le dos, bascule sa tête en arrière, lève son menton, puis je regarde, écoute et sens pendant 10 secondes au plus',
+          text: 'Je le mets sur le dos, je bascule sa tête en arrière, j’élève son menton, puis je regarde, écoute et sens 10 secondes au plus',
           next: 'e4',
           quality: 'bon',
           impact: 0,
@@ -107,25 +107,25 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'On attend les pompiers sans le toucher, ce n’est pas mon rôle de masser',
+          text: 'Paul appelle le 15 et on attend les secours : on n’ose pas le toucher',
           next: 'e4b',
           quality: 'dangereux',
           impact: -3,
-          feedback: 'Sans massage, le cerveau de Karim ne reçoit plus d’oxygène. Chaque minute sans compressions fait baisser ses chances. Masser, c’est justement le rôle du SST.',
+          feedback: 'Sans massage, le cerveau de Karim ne reçoit plus d’oxygène. Chaque minute sans compressions fait baisser ses chances. Masser et faire apporter le DAE, c’est justement le rôle du SST.',
         },
         {
-          text: 'J’appelle moi-même le 15 et je masserai après l’appel',
+          text: 'J’envoie Léa chercher le DAE, j’appelle moi-même le 15 et je masserai après l’appel',
           next: 'e5',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'L’alerte est indispensable, mais tu avais deux témoins. Fais alerter et commence à masser tout de suite : c’est autant de temps gagné.',
+          feedback: 'L’alerte est indispensable, mais Paul était là, téléphone en main. Fais alerter et commence à masser tout de suite : c’est autant de temps gagné.',
         },
         {
-          text: '« Paul, appelle le 15 : arrêt cardiaque après électrisation. Léa, rapporte le défibrillateur du bungalow ! » et je commence à masser',
+          text: '« Paul, appelle le 15, donne l’adresse : il ne respire plus après une électrisation. Léa, rapporte le DAE du bungalow ! » Et je masse',
           next: 'e5',
           quality: 'bon',
           impact: 0,
-          feedback: 'Exactement. Tu fais alerter, tu fais apporter le DAE et tu commences tout de suite la réanimation. Trois actions en même temps grâce aux témoins.',
+          feedback: 'Exactement. Tu fais alerter, tu fais apporter le DAE et tu commences tout de suite la réanimation. Paul donne le lieu, ce qui s’est passé, l’état de Karim, ce que vous faites, et il ne raccroche pas le premier.',
         },
       ],
     },
@@ -159,11 +159,11 @@ export const scenario: Scenario = {
       question: 'Comment fais-tu les compressions ?',
       choices: [
         {
-          text: 'Doucement, sur le ventre, pour ne pas lui casser de côtes',
+          text: 'D’une seule main, doucement, pour ne pas lui casser de côtes',
           next: 'e6',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Sur le ventre et doucement, le sang ne circule pas. Il faut appuyer fort au milieu de la poitrine. Une côte qui casse se soigne, un cœur arrêté non.',
+          feedback: 'Doucement, le sang ne circule pas. Il faut appuyer fort, les deux mains au milieu de la poitrine. Une côte qui casse se soigne, un cœur arrêté non.',
         },
         {
           text: 'Mains l’une sur l’autre au milieu de la poitrine, bras tendus, j’appuie fort et vite : 30 compressions, puis 2 insufflations, et je recommence',
@@ -205,7 +205,7 @@ export const scenario: Scenario = {
         {
           text: 'Je finis d’abord 5 cycles, on posera le DAE ensuite',
           next: 'e7',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
           feedback: 'Le DAE doit être mis en œuvre le plus tôt possible. Plus le choc arrive tôt, plus le cœur a de chances de repartir.',
         },
@@ -290,14 +290,14 @@ export const scenario: Scenario = {
           next: 'e9',
           quality: 'dangereux',
           impact: -2,
-          feedback: 'Paul touchait Karim : il pouvait recevoir une partie de la décharge. Avant d’appuyer, on vérifie toujours que plus personne ne touche la victime.',
+          feedback: 'Paul sursaute et lâche Karim : il a reçu une partie de la décharge. Avant d’appuyer, on vérifie toujours que plus personne ne touche la victime.',
         },
         {
           text: 'Je n’ose pas appuyer, j’attends les pompiers',
           next: 'e9',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Le DAE a analysé le cœur : s’il demande un choc, c’est qu’il en faut un. Tu ne peux pas te tromper en suivant ses instructions. Attendre fait perdre de précieuses secondes.',
+          feedback: 'Paul retire sa main, mais tu hésites. Le DAE répète sa consigne et tu finis par appuyer : des secondes précieuses perdues. S’il demande un choc, c’est qu’il en faut un : suis ses instructions.',
         },
         {
           text: '« Paul, lâche-le ! » Je vérifie que personne ne touche Karim, puis j’appuie',
@@ -339,9 +339,9 @@ export const scenario: Scenario = {
     },
     {
       id: 'e10',
-      phase: 'surveiller',
+      phase: 'secourir',
       narration:
-        'Tu masses depuis un moment. Tes bras brûlent, tes compressions deviennent moins fortes. Paul, qui a fini l’appel, se met à genoux en face de toi.',
+        'Tu masses depuis un moment. Tes bras brûlent, tes compressions deviennent moins fortes. Paul se met à genoux en face de toi.',
       question: 'Que faites-vous ?',
       choices: [
         {
@@ -424,7 +424,7 @@ export const scenario: Scenario = {
       id: 'fin-sauve',
       outcome: 'sauve',
       title: 'Le cœur de Karim repart',
-      text: 'Les pompiers poursuivent la réanimation avec leur matériel, et le cœur de Karim repart. Il est transporté à l’hôpital. Grâce au courant coupé, au massage commencé tout de suite et au DAE posé sans attendre, il a toutes ses chances.',
+      text: 'Les pompiers poursuivent la réanimation avec leur matériel, et le cœur de Karim repart. Il est transporté à l’hôpital. Le courant coupé, le massage et le DAE posé au plus tôt lui ont donné toutes ses chances.',
     },
     {
       id: 'fin-aggrave',
@@ -442,7 +442,7 @@ export const scenario: Scenario = {
       id: 'fin-surAccident',
       outcome: 'sur_accident',
       title: 'Deux victimes au lieu d’une',
-      text: 'En touchant Karim encore sous tension, tu reçois toi aussi une décharge et tu t’effondres. Il y a maintenant deux victimes et personne pour les secourir. Face à un danger électrique : on coupe le courant avant de toucher.',
+      text: 'En touchant Karim encore sous tension, tu reçois toi aussi une décharge et tu t’effondres. Il y a maintenant deux victimes, et Paul doit tout gérer seul. Face à un danger électrique : on coupe le courant avant de toucher.',
     },
   ],
   analysis: [

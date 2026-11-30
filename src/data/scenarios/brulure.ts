@@ -48,6 +48,13 @@ export const scenario: Scenario = {
       question: 'Que fais-tu maintenant ?',
       choices: [
         {
+          text: 'Fermer le robinet de la bouteille sans passer près du feu, éloigner Yanis, et demander l’extincteur à Karim',
+          next: 'e2',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Tu te rattrapes bien. Le gaz coupé, le feu n’est plus alimenté. Yanis est loin de la fumée, et Karim éteint le rouleau avec l’extincteur du camion.',
+        },
+        {
           text: 'Te pencher au-dessus du feu pour tirer la bouteille par son tuyau',
           next: 'fin-surAccident',
           quality: 'dangereux',
@@ -61,28 +68,21 @@ export const scenario: Scenario = {
           impact: -1,
           feedback: 'Yanis est à l’abri, c’est déjà bien. Mais tu as laissé le gaz ouvert : Karim a dû couper la bouteille à ta place. Le danger se traite le plus tôt possible.',
         },
-        {
-          text: 'Fermer le robinet de la bouteille sans passer près du feu, éloigner Yanis, et demander l’extincteur à Karim',
-          next: 'e2',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Tu te rattrapes bien. Le gaz coupé, le feu n’est plus alimenté. Yanis est loin de la fumée, et Karim éteint le rouleau avec l’extincteur du camion.',
-        },
       ],
     },
     {
       id: 'e2',
       phase: 'examiner',
       narration:
-        'Le gaz est coupé. Karim surveille la zone, l’extincteur à la main. Tu as emmené Yanis à l’écart, près du robinet du bungalow. Il serre son bras droit contre lui et grimace.',
+        'Le gaz est coupé. Karim, le chef d’équipe, surveille la zone, l’extincteur à la main. Tu as emmené Yanis à l’écart, près du robinet du bungalow. Il serre son bras droit contre lui et grimace.',
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'Appeler les secours tout de suite, sans lui parler',
+          text: 'Le faire asseoir et courir chercher la trousse de secours',
           next: 'e3',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
-          feedback: 'Alerter, oui, mais sans examen tu ne sais pas quoi dire aux secours. Quelques secondes suffisent pour savoir s’il répond, s’il respire et où il a mal.',
+          feedback: 'La trousse peut attendre, et tu perds du temps. Quelques secondes suffisent pour savoir s’il répond, s’il respire et où il a mal. Ensuite, c’est l’eau, tout de suite.',
         },
         {
           text: 'Lui parler : il répond, respire normalement, et a mal à la main et à l’avant-bras droits',
@@ -92,11 +92,11 @@ export const scenario: Scenario = {
           feedback: 'Exact. Il répond et respire : il n’y a pas d’urgence vitale immédiate. Il se plaint d’une brûlure. Tu sais maintenant quoi faire.',
         },
         {
-          text: 'Lui retirer son gant d’un coup pour voir la main',
+          text: 'Frotter son bras avec un chiffon pour enlever la suie et mieux voir',
           next: 'e3',
           quality: 'mauvais',
           impact: -2,
-          feedback: 'Tirer d’un coup fait très mal et peut arracher de la peau brûlée. On regarde sans frotter, et on retire seulement ce qui ne colle pas, sous l’eau.',
+          feedback: 'Frotter une peau brûlée l’abîme encore plus et fait très mal. On regarde sans toucher, et on lui demande où il a mal.',
         },
       ],
     },
@@ -104,7 +104,7 @@ export const scenario: Scenario = {
       id: 'e3',
       phase: 'secourir',
       narration:
-        'La main et l’avant-bras de Yanis sont rouge vif, la peau gonfle. Il dit que ça brûle de plus en plus. Il y a un robinet juste là, une glacière avec des poches de glace dans le camion et une trousse de secours.',
+        'L’avant-bras de Yanis est rouge vif et la peau gonfle. Sous son gant, sa main le brûle aussi. Il dit que ça brûle de plus en plus. Il y a un robinet juste là, des poches de glace dans la glacière du camion et une trousse de secours.',
       question: 'Quel est le bon geste ?',
       choices: [
         {
@@ -138,18 +138,18 @@ export const scenario: Scenario = {
       question: 'Que fais-tu ?',
       choices: [
         {
-          text: 'Remettre une couche pour bien couvrir la brûlure',
+          text: 'Tout arrêter et passer le bras sous l’eau courante tempérée, sans frotter',
+          next: 'e4',
+          quality: 'bon',
+          impact: 1,
+          feedback: 'Bien rattrapé. L’eau tempérée, à faible pression, refroidit la brûlure et rince ce que tu as mis. Il n’est pas trop tard pour limiter les dégâts.',
+        },
+        {
+          text: 'Continuer comme ça, la douleur va finir par passer',
           next: 'fin-retard',
           quality: 'dangereux',
           impact: -3,
           feedback: 'Tu insistes dans l’erreur. La brûlure n’est toujours pas refroidie : elle continue d’agir en profondeur.',
-        },
-        {
-          text: 'Tout enlever et passer le bras sous l’eau courante tempérée, doucement',
-          next: 'e4',
-          quality: 'bon',
-          impact: 1,
-          feedback: 'Bien rattrapé. Tu retires ce que tu as posé et tu arroses à l’eau tempérée, à faible pression. Il n’est pas trop tard pour limiter les dégâts.',
         },
       ],
     },
@@ -157,9 +157,16 @@ export const scenario: Scenario = {
       id: 'e4',
       phase: 'secourir',
       narration:
-        'L’eau coule sur le bras de Yanis. Il porte une montre au poignet droit. Sa manche en tissu synthétique a fondu : un morceau colle à la peau de l’avant-bras.',
-      question: 'Que fais-tu avec la montre et la manche ?',
+        'L’eau coule sur le bras de Yanis. Il a encore son gant et une montre au poignet droit. Sa manche en tissu synthétique a fondu : un morceau colle à la peau de l’avant-bras.',
+      question: 'Que fais-tu avec la montre, le gant et la manche ?',
       choices: [
+        {
+          text: 'Retirer la montre et le gant sous l’eau, laisser le tissu collé et arroser par-dessus',
+          next: 'e5',
+          quality: 'bon',
+          impact: 0,
+          feedback: 'Parfait. On retire ce qui ne colle pas avant que ça gonfle, et on laisse en place ce qui colle. L’eau passe à travers le tissu.',
+        },
         {
           text: 'Arracher la manche qui colle pour bien dégager la brûlure',
           next: 'fin-arrache',
@@ -173,13 +180,6 @@ export const scenario: Scenario = {
           quality: 'moyen',
           impact: -1,
           feedback: 'Prudent pour la manche, mais la montre et le gant qui ne collent pas doivent partir : le bras va gonfler et ils vont serrer.',
-        },
-        {
-          text: 'Retirer la montre et le gant sous l’eau, laisser le tissu collé et arroser par-dessus',
-          next: 'e5',
-          quality: 'bon',
-          impact: 0,
-          feedback: 'Parfait. On retire ce qui ne colle pas avant que ça gonfle, et on laisse en place ce qui colle. L’eau passe à travers le tissu.',
         },
       ],
     },
@@ -221,18 +221,18 @@ export const scenario: Scenario = {
       question: 'Et maintenant ?',
       choices: [
         {
-          text: 'Lui faire un pansement serré et le renvoyer chez lui',
-          next: 'fin-retard',
-          quality: 'dangereux',
-          impact: -3,
-          feedback: 'Une brûlure grave ne se soigne pas avec un pansement sur le chantier. Il lui faut un avis médical et une prise en charge rapide.',
-        },
-        {
           text: 'Reconnaître la brûlure grave et faire alerter les secours, en continuant d’arroser',
           next: 'e6',
           quality: 'bon',
           impact: 0,
           feedback: 'Tu te rattrapes. La taille des cloques et la main touchée en font une brûlure grave : on alerte, et l’eau continue de couler.',
+        },
+        {
+          text: 'Lui faire un pansement serré et le renvoyer chez lui',
+          next: 'fin-retard',
+          quality: 'dangereux',
+          impact: -3,
+          feedback: 'Une brûlure grave ne se soigne pas avec un pansement sur le chantier. Il lui faut un avis médical et une prise en charge rapide.',
         },
       ],
     },
@@ -246,8 +246,8 @@ export const scenario: Scenario = {
         {
           text: 'Arrêter l’eau et emmener Yanis aux urgences dans ta voiture',
           next: 'fin-retard',
-          quality: 'mauvais',
-          impact: -2,
+          quality: 'dangereux',
+          impact: -3,
           feedback: 'Tu arrêtes l’arrosage trop tôt et Yanis voyage sans surveillance ni soins. Ce sont les secours, prévenus par l’alerte, qui décident du transport.',
         },
         {
@@ -270,7 +270,7 @@ export const scenario: Scenario = {
       id: 'e7',
       phase: 'alerter',
       narration:
-        'Karim a eu le médecin du 15 : il faut continuer d’arroser et suivre ses consignes, les secours arrivent. Karim te demande : « Je fais quoi, maintenant ? »',
+        'Le médecin du 15 a dit de continuer d’arroser et de suivre ses consignes : les secours arrivent. Karim te demande : « Je fais quoi, maintenant ? »',
       question: 'Que lui réponds-tu ?',
       choices: [
         {
@@ -320,7 +320,7 @@ export const scenario: Scenario = {
         {
           text: 'L’allonger et mettre du coton directement sur les cloques',
           next: 'e9',
-          quality: 'moyen',
+          quality: 'mauvais',
           impact: -1,
           feedback: 'L’allonger, oui. Mais le coton laisse des fibres qui collent à la brûlure. Il faut un linge ou un drap propre.',
         },
@@ -371,11 +371,11 @@ export const scenario: Scenario = {
           feedback: 'Parfait. Son état change : on prévient les secours, on le laisse allongé, on le rassure et on surveille sa respiration jusqu’à leur arrivée.',
         },
         {
-          text: 'Lui dire que c’est normal et attendre sans rien dire aux secours',
-          next: 'fin-malaise',
+          text: 'Le garder allongé et le rassurer, sans prévenir le 15 : les secours arrivent',
+          next: 'fin-sauve',
           quality: 'mauvais',
-          impact: -2,
-          feedback: 'Un changement d’état se signale toujours au 15. Le médecin peut adapter les secours et te donner des consignes.',
+          impact: -1,
+          feedback: 'Le garder allongé, oui. Mais un changement d’état se signale toujours au 15 : le médecin peut adapter les secours et te donner des consignes. Cette fois, les secours arrivent vite.',
         },
       ],
     },
@@ -385,7 +385,7 @@ export const scenario: Scenario = {
       id: 'fin-sauve',
       outcome: 'sauve',
       title: 'Les secours prennent le relais',
-      text: 'Karim guide les secours jusqu’à vous. Ils trouvent Yanis allongé, couvert, la brûlure refroidie et protégée. Grâce au gaz coupé, à l’arrosage rapide et à l’alerte bien passée, sa brûlure ne s’est pas étendue. Il sera soigné et pourra reprendre le travail.',
+      text: 'Karim guide les secours jusqu’à vous. Ils trouvent Yanis allongé, couvert, la brûlure refroidie et protégée. Grâce au gaz coupé, à l’arrosage rapide et à l’alerte bien passée, sa brûlure ne s’est pas étendue. Après des soins, il pourra reprendre le travail.',
     },
     {
       id: 'fin-surAccident',
@@ -409,7 +409,7 @@ export const scenario: Scenario = {
       id: 'fin-malaise',
       outcome: 'aggrave',
       title: 'Malaise avant l’arrivée des secours',
-      text: 'Yanis a fait un malaise et s’est effondré. Il se cogne en tombant, et les secours n’étaient pas prévenus de ce changement. Une victime qui se sent mal reste allongée, et on rappelle le 15 dès que son état change.',
+      text: 'Debout, Yanis a fait un malaise et s’est effondré. Il s’est cogné en tombant, et les secours n’étaient pas prévenus de ce changement. Une victime qui se sent mal reste allongée, et on rappelle le 15 dès que son état change.',
     },
   ],
   analysis: [
