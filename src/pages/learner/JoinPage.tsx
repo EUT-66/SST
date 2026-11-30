@@ -1,15 +1,17 @@
 import { signInAnonymously } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
-import { ArrowRight, CheckCircle2, HeartPulse, KeyRound, UserRound } from 'lucide-react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { AlertTriangle, ArrowRight, CheckCircle2, HeartPulse, KeyRound, RotateCcw, UserRound } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QuizPlayer, { ScoreCard } from '../../components/QuizPlayer';
 import { errorMessage, Spinner } from '../../components/ui';
 import { auth, db } from '../../lib/firebase';
 import { scoreAnswers } from '../../lib/quiz';
+import { newId } from '../../lib/format';
 import type { PublicRun } from '../../lib/types';
 
 type Step = 'code' | 'name' | 'quiz' | 'done';
+type SendState = 'sending' | 'slow' | 'sent' | 'error';
 
 const storageKey = (code: string) => `sst-qcm-${code}`;
 
@@ -74,25 +76,57 @@ export default function JoinPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.code]);
 
-  const submit = async (answers: Record<string, number[]>) => {
-    if (!run || !auth.currentUser) return;
+  const [sendState, setSendState] = useState<SendState>('sending');
+  const [pending, setPending] = useState<{ id: string; answers: Record<string, number[]> } | null>(null);
+
+  /**
+   * Envoi de la copie. Le score d'entraînement s'affiche tout de suite (calculé sur le téléphone) ;
+   * l'envoi est confirmé à l'écran, et peut être relancé s'il échoue (réseau du CFA, page restée ouverte…).
+   */
+  const send = async (answers: Record<string, number[]>, id: string) => {
+    if (!run) return;
     setError('');
-    const label = run.learners.find((l) => l.id === learnerId)?.label ?? '';
-    const payload = { learnerId, label, uid: auth.currentUser.uid, answers, startedAt, submittedAt: Date.now() };
+    setSendState('sending');
+    const slow = setTimeout(() => setSendState((s) => (s === 'sending' ? 'slow' : s)), 8000);
+    const ref = doc(db, 'publicRuns', run.code, 'submissions', id);
     try {
-      if (run.type === 'evaluation') await setDoc(doc(db, 'publicRuns', run.code, 'submissions', learnerId), payload);
-      else await addDoc(collection(db, 'publicRuns', run.code, 'submissions'), payload);
-      writeLocal(run.code, { learnerId, submitted: true });
-      if (run.type === 'entrainement') {
-        const full = run.questions.filter((q) => q.correct).map((q) => ({ ...q, correct: q.correct! }));
-        const s = scoreAnswers(full, answers);
-        setScore({ score: s.score, total: s.total });
+      if (!auth.currentUser) await signInAnonymously(auth);
+      const label = run.learners.find((l) => l.id === learnerId)?.label ?? '';
+      try {
+        await setDoc(ref, { learnerId, label, uid: auth.currentUser!.uid, answers, startedAt, submittedAt: Date.now() });
+      } catch (err) {
+        // une copie déjà reçue lors d'un premier essai ne peut pas être réécrite : on vérifie qu'elle est bien là
+        const mine = await getDoc(ref).catch(() => null);
+        if (!mine?.exists() || mine.data().uid !== auth.currentUser?.uid) throw err;
       }
-      setStep('done');
+      writeLocal(run.code, { learnerId, submitted: true });
+      setSendState('sent');
     } catch (err) {
       const denied = (err as { code?: string }).code === 'permission-denied';
-      setError(denied ? 'Envoi refusé : une copie existe déjà pour ce nom, ou le QCM vient d’être fermé. Préviens ton formateur.' : errorMessage(err));
+      setError(
+        denied
+          ? 'Envoi refusé : une copie existe déjà pour ce nom, ou le QCM a été fermé. Préviens ton formateur.'
+          : `Envoi impossible pour l’instant (${errorMessage(err)}). Vérifie ta connexion puis réessaie.`,
+      );
+      setSendState('error');
+    } finally {
+      clearTimeout(slow);
     }
+  };
+
+  const submit = async (answers: Record<string, number[]>) => {
+    if (!run) return;
+    // évaluation : une copie par apprenti ; entraînement : chaque essai a son propre identifiant
+    const id = run.type === 'evaluation' ? learnerId : newId('e');
+    setPending({ id, answers });
+    if (run.type === 'entrainement') {
+      const full = run.questions.filter((q) => q.correct).map((q) => ({ ...q, correct: q.correct! }));
+      const s = scoreAnswers(full, answers);
+      setScore({ score: s.score, total: s.total });
+    }
+    setStep('done');
+    window.scrollTo({ top: 0 });
+    await send(answers, id);
   };
 
   const learnerLabel = run?.learners.find((l) => l.id === learnerId)?.label;
@@ -168,15 +202,35 @@ export default function JoinPage() {
       )}
 
       {step === 'done' && (
-        <div className="mx-auto max-w-xl">
+        <div className="mx-auto max-w-xl space-y-4">
+          {pending && sendState !== 'sent' && (
+            <div className={sendState === 'error' ? 'rounded-2xl bg-red-50 p-4 text-sm text-red-800' : 'rounded-2xl bg-white/90 p-4 text-sm text-ink-soft'}>
+              {sendState === 'error' ? (
+                <>
+                  <p className="flex items-start gap-2 font-semibold">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+                  </p>
+                  <button className="btn-primary mt-3 w-full" onClick={() => send(pending.answers, pending.id)}>
+                    <RotateCcw className="h-4 w-4" /> Renvoyer ma copie
+                  </button>
+                </>
+              ) : (
+                <p className="flex items-center gap-2">
+                  <Spinner className="h-4 w-4" />
+                  {sendState === 'slow' ? 'Réseau lent : ta copie part dès que la connexion revient. Ne ferme pas la page.' : 'Envoi de ta copie au formateur…'}
+                </p>
+              )}
+            </div>
+          )}
           {score ? (
             <ScoreCard score={score.score} total={score.total}>
               <p className="mt-2 text-sm text-ink-muted">{learnerLabel}</p>
+              {sendState === 'sent' && <p className="mt-1 text-xs font-semibold text-sst-700">Résultat envoyé au formateur ✓</p>}
             </ScoreCard>
           ) : (
             <div className="rounded-3xl bg-white p-8 text-center shadow-2xl">
               <CheckCircle2 className="mx-auto mb-3 h-14 w-14 text-sst-600" />
-              <h1 className="font-display text-2xl font-extrabold">Copie envoyée !</h1>
+              <h1 className="font-display text-2xl font-extrabold">{sendState === 'sent' || !pending ? 'Copie envoyée !' : 'Réponses terminées'}</h1>
               <p className="mt-2 text-ink-soft">{learnerLabel ? `Merci ${learnerLabel}. ` : ''}Ton formateur a bien reçu tes réponses.</p>
             </div>
           )}
