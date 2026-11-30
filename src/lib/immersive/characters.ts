@@ -41,8 +41,6 @@ export interface Character {
 
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
-const _v = new THREE.Vector3();
-const _v2 = new THREE.Vector3();
 
 /** Tourne un os autour d'un axe exprimé dans le repère du monde. */
 function rotateWorld(bone: THREE.Object3D, axisWorld: THREE.Vector3, angle: number) {
@@ -50,19 +48,6 @@ function rotateWorld(bone: THREE.Object3D, axisWorld: THREE.Vector3, angle: numb
   const parentWorld = bone.parent!.getWorldQuaternion(_q2);
   const boneWorld = bone.getWorldQuaternion(_q);
   const delta = new THREE.Quaternion().setFromAxisAngle(axisWorld, angle);
-  bone.quaternion.copy(parentWorld.invert().multiply(delta.multiply(boneWorld)));
-  bone.updateWorldMatrix(false, true);
-}
-
-/** Oriente un os pour que son enfant pointe vers une cible (en repère du monde). */
-function aim(bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3) {
-  bone.updateWorldMatrix(true, true);
-  const from = bone.getWorldPosition(_v);
-  const current = child.getWorldPosition(_v2).sub(from).normalize();
-  const wanted = target.clone().sub(from).normalize();
-  const delta = new THREE.Quaternion().setFromUnitVectors(current, wanted);
-  const parentWorld = bone.parent!.getWorldQuaternion(_q2);
-  const boneWorld = bone.getWorldQuaternion(_q);
   bone.quaternion.copy(parentWorld.invert().multiply(delta.multiply(boneWorld)));
   bone.updateWorldMatrix(false, true);
 }
@@ -238,6 +223,42 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
    * Amène la main sur une cible comme un vrai bras : le coude se place tout seul,
    * plié du côté indiqué par « pole » (par défaut vers l'arrière, un peu en dehors et vers le bas).
    */
+  // orientation de référence (pose en T) du bras et de l'avant-bras, dans le repère du personnage :
+  // direction de l'os et axe de pliure du coude (le coude plie vers l'avant)
+  const bindFrame = (bone: THREE.Object3D, child: THREE.Object3D) => {
+    const q = bone.getWorldQuaternion(new THREE.Quaternion());
+    const dir = wp(child).sub(wp(bone)).normalize();
+    const hinge = dir.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
+    return { q, dir, hinge };
+  };
+  const bind = {
+    arm: { L: bindFrame(arm.L, fore.L), R: bindFrame(arm.R, fore.R) },
+    fore: { L: bindFrame(fore.L, hand.L), R: bindFrame(fore.R, hand.R) },
+  };
+  // poignet droit, dans le prolongement de l'avant-bras (orientation de la pose de référence)
+  const wristBind = { L: hand.L.quaternion.clone(), R: hand.R.quaternion.clone() };
+  const _m1 = new THREE.Matrix4();
+  const _m2 = new THREE.Matrix4();
+  /** Oriente un os par sa direction ET par l'axe de pliure du coude (évite les bras tordus). */
+  const orient = (bone: THREE.Object3D, ref: { q: THREE.Quaternion; dir: THREE.Vector3; hinge: THREE.Vector3 }, dir: THREE.Vector3, hinge: THREE.Vector3) => {
+    const rootQ = root.getWorldQuaternion(new THREE.Quaternion());
+    const d0 = ref.dir.clone().applyQuaternion(rootQ);
+    const h0 = ref.hinge.clone().applyQuaternion(rootQ);
+    const h1 = hinge.clone().sub(dir.clone().multiplyScalar(hinge.dot(dir))).normalize();
+    _m1.makeBasis(d0, h0, d0.clone().cross(h0));
+    _m2.makeBasis(dir, h1, dir.clone().cross(h1));
+    const delta = new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
+    const worldNow = delta.multiply(rootQ.clone().multiply(ref.q));
+    bone.parent!.updateWorldMatrix(true, false);
+    const parentQ = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(parentQ.invert().multiply(worldNow));
+    bone.updateWorldMatrix(false, true);
+  };
+
+  /**
+   * Amène la main sur une cible comme un vrai bras : le coude se place tout seul,
+   * plié du côté indiqué par « pole » (par défaut vers l'arrière, un peu en dehors et vers le bas).
+   */
   const reach = (side: 'L' | 'R', target: THREE.Vector3, pole?: THREE.Vector3) => {
     const out = side === 'L' ? 1 : -1;
     const p = pole ?? bodyAxis(out * 0.4, -0.4, -1);
@@ -248,9 +269,18 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     const along = (upperLen * upperLen - foreLen * foreLen + d * d) / (2 * d);
     const h = Math.sqrt(Math.max(0, upperLen * upperLen - along * along));
     const perp = p.clone().sub(dir.clone().multiplyScalar(p.dot(dir))).normalize();
-    const elbow = s.clone().add(dir.clone().multiplyScalar(along)).add(perp.multiplyScalar(h));
-    aim(arm[side], fore[side], elbow);
-    aim(fore[side], hand[side], s.clone().add(dir.multiplyScalar(d)));
+    const elbow = s.clone().add(dir.clone().multiplyScalar(along)).add(perp.clone().multiplyScalar(h));
+    const handPos = s.clone().add(dir.clone().multiplyScalar(d));
+    const upperDir = elbow.clone().sub(s).normalize();
+    const foreDir = handPos.clone().sub(elbow).normalize();
+    // axe du coude : perpendiculaire au plan épaule-coude-main (bras tendu : déduit du côté du coude)
+    let hinge = upperDir.clone().cross(foreDir);
+    if (hinge.lengthSq() < 1e-4) hinge = upperDir.clone().cross(perp.clone().negate());
+    hinge.normalize();
+    orient(arm[side], bind.arm[side], upperDir, hinge);
+    orient(fore[side], bind.fore[side], foreDir, hinge);
+    hand[side].quaternion.copy(wristBind[side]);
+    hand[side].updateWorldMatrix(false, true);
   };
   /** Bras qui pend sous son poids (victime penchée ou effondrée). */
   const hang = (side: 'L' | 'R', sway = 0) => {
