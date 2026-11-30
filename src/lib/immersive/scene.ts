@@ -110,16 +110,20 @@ const SPOTS: Record<CameraSpot, { pos: [number, number, number]; target: [number
   cote: { pos: [2.6, 1.7, 3.0], target: [0, 1.0, 0.6] },
   derriere: { pos: [-1.7, 1.8, -1.2], target: [0.2, 1.0, 0.9] },
   au_sol: { pos: [0.4, 2.3, 3.4], target: [0.9, 0.2, 0.8] },
-  gestes: { pos: [2.4, 1.6, 1.3], target: [0, 1.05, 0.45] },
+  gestes: { pos: [-1.5, 1.5, 2.7], target: [0.25, 0.95, 0.6] },
 };
 
 // le SST : position et orientation selon ce qu'il fait
 const SST_SPOTS: Record<SstSpot, { pos: [number, number, number]; rotY: number }> = {
   loin: { pos: [-1.0, 0, 2.5], rotY: 2.75 },
   proche: { pos: [-0.75, 0, 1.2], rotY: 2.3 },
-  derriere: { pos: [-0.12, 0, 0.12], rotY: 0 },
+  // claques : sur le côté gauche de la victime, tourné vers elle
+  derriere: { pos: [0.52, 0, 0.62], rotY: -Math.PI / 2 },
   genoux: { pos: [1.2, 0, -0.05], rotY: 0 },
 };
+
+/** Compressions abdominales : juste derrière la victime. */
+const SST_COMPRESSIONS = { pos: [0, 0, 0.24] as [number, number, number], rotY: 0 };
 
 /** Chaise pliante de chantier, assise à 45 cm du sol. */
 function buildChair() {
@@ -246,17 +250,23 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
       controls.target.lerpVectors(fly.tFrom, fly.tTo, e);
       if (k >= 1) fly = null;
     }
-    // geste en cours : quelques mouvements rythmés pendant ~3,5 s
+    // geste en cours (~3,5 s) : 5 claques (élan lent, frappe rapide) ou compressions rythmées
     const since = t - bumpAt;
     const acting = since < 3.5;
-    const bump = acting ? Math.max(0, Math.sin(since * 8)) : 0;
     const gesture: Pose = bumpKind === 'alternance' ? (since < 1.75 ? 'claques' : 'compressions') : bumpKind;
+    const cycle = (since * (gesture === 'claques' ? 1.5 : 1.3)) % 1;
+    // claques : la main se lève pendant 75 % du cycle puis frappe ; impact = secousse de la victime
+    const lift = acting && gesture === 'claques' ? (cycle < 0.75 ? cycle / 0.75 : 1 - (cycle - 0.75) / 0.25) : 0;
+    const impact = acting ? (cycle < 0.15 ? 1 - cycle / 0.15 : 0) : 0;
+    const pull = acting && gesture === 'compressions' ? Math.max(0, Math.sin(cycle * Math.PI * 2)) : 0;
     const dt = Math.min(0.05, t - lastT);
     lastT = t;
     if (victim && sst) {
       victim.update(dt);
-      // pendant les claques, la victime est penchée en avant
-      victim.setPose(acting && gesture === 'claques' && state.pose === 'gorge' ? 'penche' : state.pose, t, bump);
+      const sstBusy = state.sst === 'derriere';
+      // pendant les claques, la victime est bien penchée en avant
+      const victimPose: Pose = sstBusy && state.pose === 'gorge' && (!acting || gesture === 'claques') ? (acting ? 'courbe' : 'gorge') : state.pose;
+      victim.setPose(victimPose, t, impact);
       // la victime « bleuit » quand son état se dégrade (cyanose)
       victim.setTint(CYANOSE, Math.max(0, Math.min(0.6, (7 - state.health) / 7)));
       // chaise sous la victime assise
@@ -265,12 +275,13 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
         victim.hips.getWorldPosition(_hips);
         chair.position.set(_hips.x, Math.min(0, _hips.y - 0.55), _hips.z + 0.02);
       }
-      const spot = SST_SPOTS[state.sst];
-      const k = 1 - Math.exp(-dt * 3);
+      const spot = sstBusy && acting && gesture === 'compressions' ? SST_COMPRESSIONS : SST_SPOTS[state.sst];
+      const k = 1 - Math.exp(-dt * (sstBusy ? 6 : 3));
       sst.root.position.lerp(_spot.set(...spot.pos), k);
       sst.root.rotation.y += (spot.rotY - sst.root.rotation.y) * k;
       sst.update(dt);
-      sst.setPose(state.sst === 'derriere' ? (acting ? gesture : 'claques') : state.sst === 'genoux' ? 'genoux' : 'ok', t, state.sst === 'derriere' && acting ? bump : 0);
+      if (sstBusy) sst.setPose(acting ? gesture : 'claques', t, gesture === 'compressions' ? pull : lift, victim.landmarks());
+      else sst.setPose(state.sst === 'genoux' ? 'genoux' : 'ok', t, 0);
       for (const o of others) o.update(dt);
       ines?.setPose(state.phoneUp ? 'telephone' : 'ok', t, 0);
     }

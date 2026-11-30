@@ -4,18 +4,36 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux';
+export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux' | 'courbe';
 
 const B = (n: string) => `mixamorig${n}`;
 // place des yeux par rapport à l'os de la tête (mètres)
 const EYE_Y = 0.06;
 const EYE_Z = 0.12;
 
+export interface Landmarks {
+  /** Devant de la poitrine. */
+  chest: THREE.Vector3;
+  /** Entre les omoplates. */
+  back: THREE.Vector3;
+  /** Direction « dos » (perpendiculaire au dos, vers l'arrière). */
+  backNormal: THREE.Vector3;
+  /** Creux de l'estomac, devant. */
+  belly: THREE.Vector3;
+  /** Axe du buste, vers la tête. */
+  up: THREE.Vector3;
+  /** Axe gauche-droite du corps. */
+  side: THREE.Vector3;
+}
+
 export interface Character {
   root: THREE.Group;
   /** Os du bassin (pour poser une chaise sous la victime assise). */
   hips: THREE.Object3D;
-  setPose: (pose: Pose, t: number, bump: number) => void;
+  /** bump : intensité du geste en cours (0 à 1) ; targets : repères sur la victime pour les gestes du SST. */
+  setPose: (pose: Pose, t: number, bump: number, targets?: Landmarks) => void;
+  /** Repères sur le corps (poitrine, dos, ventre), pour que le SST pose ses mains au bon endroit. */
+  landmarks: () => Landmarks;
   update: (dt: number) => void;
   /** Teinte la victime (0 = couleur normale, 1 = teinte complète). */
   setTint: (color: THREE.Color, amount: number) => void;
@@ -178,8 +196,8 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
   const prevModelPos = new THREE.Vector3();
   const prevModelQuat = new THREE.Quaternion();
   let lastDt = 1 / 60;
-  const smooth = () => {
-    const k = 1 - Math.exp(-lastDt * 7);
+  const smooth = (rate: number) => {
+    const k = 1 - Math.exp(-lastDt * rate);
     if (!previous) {
       previous = bones.map((b) => b.quaternion.clone());
       prevModelPos.copy(model.position);
@@ -204,10 +222,44 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
   const bodyPoint = (from: THREE.Object3D, x: number, y: number, z: number) =>
     from.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(x, y, z).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())));
 
+  /** Décalage exprimé dans le repère du corps (en mètres, non normalisé). */
+  const bodyVec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
   const bendForward = (b: THREE.Object3D, angle: number) => rotateWorld(b, bodyAxis(1, 0, 0), angle);
-  const handTo = (side: 'L' | 'R', elbow: THREE.Vector3, target: THREE.Vector3) => {
+  const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  // point exprimé dans le repère du personnage (au sol, regard vers +z, gauche = +x)
+  const rootPoint = (x: number, y: number, z: number) => root.localToWorld(new THREE.Vector3(x, y, z));
+
+  // longueurs du bras et de l'avant-bras (pour placer le coude)
+  model.updateWorldMatrix(true, true);
+  const upperLen = wp(arm.L).distanceTo(wp(fore.L));
+  const foreLen = wp(fore.L).distanceTo(wp(hand.L));
+
+  /**
+   * Amène la main sur une cible comme un vrai bras : le coude se place tout seul,
+   * plié du côté indiqué par « pole » (par défaut vers l'arrière, un peu en dehors et vers le bas).
+   */
+  const reach = (side: 'L' | 'R', target: THREE.Vector3, pole?: THREE.Vector3) => {
+    const out = side === 'L' ? 1 : -1;
+    const p = pole ?? bodyAxis(out * 0.4, -0.4, -1);
+    const s = wp(arm[side]);
+    const toT = target.clone().sub(s);
+    const d = Math.min(toT.length(), (upperLen + foreLen) * 0.995);
+    const dir = toT.normalize();
+    const along = (upperLen * upperLen - foreLen * foreLen + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, upperLen * upperLen - along * along));
+    const perp = p.clone().sub(dir.clone().multiplyScalar(p.dot(dir))).normalize();
+    const elbow = s.clone().add(dir.clone().multiplyScalar(along)).add(perp.multiplyScalar(h));
     aim(arm[side], fore[side], elbow);
-    aim(fore[side], hand[side], target);
+    aim(fore[side], hand[side], s.clone().add(dir.multiplyScalar(d)));
+  };
+  /** Bras qui pend sous son poids (victime penchée ou effondrée). */
+  const hang = (side: 'L' | 'R', sway = 0) => {
+    const out = side === 'L' ? 1 : -1;
+    const s = wp(arm[side]);
+    const target = s
+      .add(new THREE.Vector3(0, -(upperLen + foreLen) * 0.93, 0))
+      .add(bodyVec(out * 0.06, 0, 0.06 + sway));
+    reach(side, target, bodyAxis(out * 0.3, 0, -1));
   };
   const sit = () => {
     for (const s of ['L', 'R'] as const) {
@@ -215,17 +267,31 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
       rotateWorld(leg[s], bodyAxis(1, 0, 0), 1.5);
     }
   };
-
-
-  // point exprimé dans le repère du personnage (au sol, regard vers +z, gauche = +x)
-  const rootPoint = (x: number, y: number, z: number) => root.localToWorld(new THREE.Vector3(x, y, z));
   const kneel = () => {
     for (const s of ['L', 'R'] as const) rotateWorld(leg[s], bodyAxis(1, 0, 0), 1.5);
+  };
+  const landmarks = (): Landmarks => {
+    model.updateWorldMatrix(true, true);
+    const sp = wp(spine);
+    const s2 = wp(spine2);
+    const up = wp(neck).sub(sp).normalize();
+    const side = bodyAxis(1, 0, 0);
+    const backNormal = up.clone().cross(side).normalize();
+    const front = backNormal.clone().negate();
+    return {
+      chest: s2.clone().add(front.clone().multiplyScalar(0.13)).add(up.clone().multiplyScalar(-0.04)),
+      back: s2.clone().add(backNormal.clone().multiplyScalar(0.12)).add(up.clone().multiplyScalar(0.05)),
+      backNormal,
+      belly: sp.clone().add(front.multiplyScalar(0.14)).add(up.clone().multiplyScalar(0.04)),
+      up,
+      side,
+    };
   };
 
   return {
     root,
     hips,
+    landmarks,
     update(dt) {
       lastDt = dt;
       mixer.update(dt);
@@ -233,7 +299,7 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
     setTint(c, amount) {
       outfit.setTint(c, amount);
     },
-    setPose(pose, t, bump) {
+    setPose(pose, t, bump, targets) {
       model.position.set(0, 0, 0);
       model.rotation.set(0, 0, 0, 'XYZ');
       model.updateWorldMatrix(true, true);
@@ -242,58 +308,73 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
       switch (pose) {
         case 'ok':
           break;
-        case 'telephone': {
-          const ear = bodyPoint(head, 0.1, 0, 0.02);
-          handTo('L', bodyPoint(arm.L, 0.12, -0.2, 0.15), ear);
+        case 'telephone':
+          reach('L', bodyPoint(head, 0.09, 0, 0.02), bodyAxis(0.5, -1, 0.6));
           break;
-        }
         case 'tousse':
           bendForward(spine, 0.25 + cough * 0.25);
-          handTo('R', bodyPoint(arm.R, -0.05, -0.2, 0.25), bodyPoint(head, -0.02, -0.08, 0.13));
+          reach('R', bodyPoint(head, -0.02, -0.08, 0.14), bodyAxis(-0.5, -1, 0.6));
           break;
         case 'penche':
-          bendForward(spine, 0.55 + cough * 0.1 + bump * 0.25);
-          bendForward(spine2, 0.2);
-          for (const s of ['L', 'R'] as const) handTo(s, bodyPoint(arm[s], s === 'L' ? 0.1 : -0.1, -0.25, 0.2), bodyPoint(upLeg[s], 0, -0.3, 0.12));
+          // penché en avant, mains en appui sur les genoux
+          bendForward(spine, 0.5 + cough * 0.1 + bump * 0.2);
+          bendForward(spine2, 0.15);
+          for (const s of ['L', 'R'] as const) reach(s, bodyPoint(leg[s], 0, 0.06, 0.09));
+          break;
+        case 'courbe':
+          // bien penché en avant pour les claques, bras qui pendent
+          bendForward(spine, 0.75 + bump * 0.12);
+          bendForward(spine2, 0.25);
+          rotateWorld(head, bodyAxis(1, 0, 0), 0.15);
+          hang('L', bump * 0.05);
+          hang('R', bump * 0.05);
           break;
         case 'gorge': {
-          bendForward(spine, 0.12 + tremble + bump * 0.35);
+          bendForward(spine, 0.12 + tremble + bump * 0.3);
           rotateWorld(head, bodyAxis(1, 0, 0), -0.25 + tremble);
           const throat = bodyPoint(neck, 0, -0.02, 0.1);
-          handTo('L', bodyPoint(arm.L, 0.12, -0.22, 0.2), throat.clone().add(bodyAxis(1, 0, 0).multiplyScalar(0.03)));
-          handTo('R', bodyPoint(arm.R, -0.12, -0.22, 0.2), throat.clone().add(bodyAxis(-1, 0, 0).multiplyScalar(0.03)));
+          reach('L', throat.clone().add(bodyVec(0.03, 0, 0)), bodyAxis(1, -1, 0.2));
+          reach('R', throat.clone().add(bodyVec(-0.03, 0, 0)), bodyAxis(-1, -1, 0.2));
           break;
         }
         case 'effondre':
-          // tombe à genoux, affaissé vers l'avant
+          // tombe à genoux, affaissé vers l'avant, bras ballants
           model.position.y = -0.47;
           kneel();
           bendForward(spine, 0.7);
           bendForward(spine2, 0.2);
           rotateWorld(head, bodyAxis(1, 0, 0), 0.5);
-          for (const s of ['L', 'R'] as const) handTo(s, bodyPoint(arm[s], s === 'L' ? 0.1 : -0.1, -0.3, 0.1), bodyPoint(upLeg[s], 0, -0.4, 0.2));
+          hang('L');
+          hang('R');
           break;
         case 'claques': {
-          // derrière la victime : une main la soutient à la poitrine, l'autre frappe entre les omoplates
-          const swing = bump > 0 ? 0.12 * (1 - bump) : 0.08;
-          bendForward(spine, 0.25);
-          handTo('L', rootPoint(0.3, 1.15, 0.2), rootPoint(0.15, 1.12, 0.62));
-          handTo('R', rootPoint(-0.3, 1.25, 0.05), rootPoint(0.12, 1.32, 0.32 - swing));
+          // sur le côté de la victime (qui regarde vers sa droite) : main gauche sur la poitrine,
+          // main droite qui prend de l'élan puis frappe entre les omoplates avec le talon de la main
+          bendForward(spine, 0.3);
+          if (!targets) break;
+          reach('L', targets.chest, bodyAxis(0.3, -1, 0));
+          const lift = bump; // 0 = au contact, 1 = main levée
+          const slap = targets.back.clone()
+            .add(targets.backNormal.clone().multiplyScalar(0.03 + lift * 0.28))
+            .add(targets.up.clone().multiplyScalar(lift * 0.12));
+          reach('R', slap, bodyAxis(-0.7, 0.5, -0.6));
           break;
         }
         case 'compressions': {
-          // bras autour de la victime, poings au creux de l'estomac, tirés vers soi et vers le haut
-          const pull = bump * 0.06;
-          bendForward(spine, 0.15);
-          handTo('L', rootPoint(0.32, 1.05, 0.3), rootPoint(0.04, 1.05 + pull, 0.58 - pull));
-          handTo('R', rootPoint(-0.32, 1.05, 0.3), rootPoint(-0.04, 1.05 + pull, 0.58 - pull));
+          // derrière la victime, bras autour d'elle : poings au creux de l'estomac, tirés vers soi et vers le haut
+          bendForward(spine, 0.2);
+          if (!targets) break;
+          const pull = targets.backNormal.clone().multiplyScalar(bump * 0.05).add(targets.up.clone().multiplyScalar(bump * 0.05));
+          reach('L', targets.belly.clone().add(targets.side.clone().multiplyScalar(0.04)).add(pull), bodyAxis(1, -0.3, -0.3));
+          reach('R', targets.belly.clone().add(targets.side.clone().multiplyScalar(-0.04)).add(pull), bodyAxis(-1, -0.3, -0.3));
           break;
         }
         case 'assis':
           model.position.y = -0.46;
           model.position.z = -0.05;
           sit();
-          for (const s of ['L', 'R'] as const) handTo(s, bodyPoint(arm[s], s === 'L' ? 0.1 : -0.1, -0.25, 0.1), bodyPoint(upLeg[s], 0, -0.25, 0.25));
+          // mains posées sur les cuisses
+          for (const s of ['L', 'R'] as const) reach(s, wp(upLeg[s]).lerp(wp(leg[s]), 0.6).add(new THREE.Vector3(0, 0.07, 0)));
           break;
         case 'sol':
           // allongé sur le dos, tête vers la droite de la scène (loin du bungalow)
@@ -305,11 +386,12 @@ export function makeCharacter(gltf: GLTF, colors: Outfit): Character {
           model.position.y = -0.47;
           kneel();
           bendForward(spine, 0.45);
-          handTo('L', rootPoint(0.25, 0.7, 0.3), rootPoint(0.06, 0.3, 0.55));
-          handTo('R', rootPoint(-0.25, 0.7, 0.3), rootPoint(-0.06, 0.3, 0.55));
+          reach('L', rootPoint(0.06, 0.3, 0.55), bodyAxis(1, 0, -0.5));
+          reach('R', rootPoint(-0.06, 0.3, 0.55), bodyAxis(-1, 0, -0.5));
           break;
       }
-      smooth();
+      // gestes rapides (claques, compressions) : suivi presque immédiat ; sinon transition douce
+      smooth(pose === 'claques' || pose === 'compressions' || pose === 'courbe' ? 30 : 7);
     },
   };
 }
