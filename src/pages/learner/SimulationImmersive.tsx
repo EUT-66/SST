@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { SCENARIOS } from '../../data/scenarios';
 import { createScene, type ImmersiveScene } from '../../lib/immersive/scene';
-import { IMMERSIVE, isPhysicalAction, stagingFor } from '../../lib/immersive/staging';
+import { gestureOf, IMMERSIVE, stagingFor } from '../../lib/immersive/staging';
 import { choose, currentEnding, currentStep, QUALITY, startPlay, type PlayState } from '../../lib/scenarioEngine';
 import type { ScenarioChoice, ScenarioPhase } from '../../lib/types';
 import { Ending } from './SimulationPlayer';
@@ -61,7 +61,7 @@ export default function SimulationImmersive() {
     const staging = step
       ? stagingFor(scenario.id, step.id, step.phase)
       : (IMMERSIVE[scenario.id]?.endings[ending!.outcome] ?? { pose: 'ok', camera: 'large' });
-    sceneRef.current?.setState({ pose: staging.pose, camera: staging.camera, health: play.health, phoneUp: !!staging.phoneUp });
+    sceneRef.current?.setState({ pose: staging.pose, camera: staging.camera, health: play.health, phoneUp: !!staging.phoneUp, sst: staging.sst ?? 'proche' });
   }, [scenario, play, step, ending]);
 
   if (!scenario || !play) {
@@ -74,7 +74,8 @@ export default function SimulationImmersive() {
 
   const pick = (c: ScenarioChoice) => {
     setPending(c);
-    if (isPhysicalAction(c.text)) sceneRef.current?.bump();
+    const gesture = gestureOf(c.text);
+    if (gesture) sceneRef.current?.bump(gesture);
   };
   const next = () => {
     if (!pending || !step) return;

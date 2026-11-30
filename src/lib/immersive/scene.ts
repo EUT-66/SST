@@ -6,7 +6,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export type { Pose } from './characters';
 import { makeCharacter, type Character, type Pose } from './characters';
-export type CameraSpot = 'face' | 'derriere' | 'cote' | 'au_sol' | 'large';
+export type CameraSpot = 'face' | 'derriere' | 'cote' | 'au_sol' | 'large' | 'gestes';
+/** Place du SST (le joueur) près de la victime. */
+export type SstSpot = 'loin' | 'proche' | 'derriere' | 'genoux';
+export type GestureKind = 'claques' | 'compressions' | 'alternance';
 
 const mat = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 
@@ -106,18 +109,48 @@ const SPOTS: Record<CameraSpot, { pos: [number, number, number]; target: [number
   face: { pos: [0.7, 1.7, 3.6], target: [0, 1.15, 0.6] },
   cote: { pos: [2.6, 1.7, 3.0], target: [0, 1.0, 0.6] },
   derriere: { pos: [-1.7, 1.8, -1.2], target: [0.2, 1.0, 0.9] },
-  au_sol: { pos: [1.6, 2.2, 2.6], target: [0, 0.2, 1.0] },
+  au_sol: { pos: [0.4, 2.3, 3.4], target: [0.9, 0.2, 0.8] },
+  gestes: { pos: [2.4, 1.6, 1.3], target: [0, 1.05, 0.45] },
 };
 
+// le SST : position et orientation selon ce qu'il fait
+const SST_SPOTS: Record<SstSpot, { pos: [number, number, number]; rotY: number }> = {
+  loin: { pos: [-1.0, 0, 2.5], rotY: 2.75 },
+  proche: { pos: [-0.75, 0, 1.2], rotY: 2.3 },
+  derriere: { pos: [-0.12, 0, 0.12], rotY: 0 },
+  genoux: { pos: [1.2, 0, -0.05], rotY: 0 },
+};
+
+/** Chaise pliante de chantier, assise à 45 cm du sol. */
+function buildChair() {
+  const g = new THREE.Group();
+  const frame = new THREE.MeshStandardMaterial({ color: '#4a4f55', roughness: 0.4, metalness: 0.7 });
+  const plastic = new THREE.MeshStandardMaterial({ color: '#33465c', roughness: 0.6 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.42), plastic);
+  seat.position.set(0, 0.435, 0.04);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.03), plastic);
+  back.position.set(0, 0.72, -0.2);
+  back.rotation.x = -0.12;
+  g.add(seat, back);
+  for (const x of [-0.2, 0.2])
+    for (const z of [-0.16, 0.22]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, z < 0 ? 0.88 : 0.43), frame);
+      leg.position.set(x, z < 0 ? 0.44 : 0.215, z);
+      g.add(leg);
+    }
+  g.traverse((o) => ((o as THREE.Mesh).castShadow = true));
+  return g;
+}
+
 export interface ImmersiveScene {
-  setState: (s: { pose: Pose; camera: CameraSpot; health: number; phoneUp: boolean }) => void;
-  /** Petit mouvement de la victime (claque, compression). */
-  bump: () => void;
+  setState: (s: { pose: Pose; camera: CameraSpot; health: number; phoneUp: boolean; sst: SstSpot }) => void;
+  /** Le SST fait un geste (claques, compressions) et la victime réagit. */
+  bump: (kind?: GestureKind) => void;
   setGyro: (on: boolean) => Promise<boolean>;
   dispose: () => void;
 }
 
-const CYANOSE = new THREE.Color('#5b6f9a');
+const CYANOSE = new THREE.Color('#3c5fa8');
 
 export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -143,22 +176,29 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   scene.add(sun);
   buildDecor(scene);
 
-  // personnages articulés, chargés en arrière-plan
+  // personnages articulés, chargés en arrière-plan.
+  // Couleurs : SST en vert, victime en noir, témoin en orange, les autres en blanc.
   let victim: Character | null = null;
+  let sst: Character | null = null;
   let others: Character[] = [];
   let ines: Character | null = null;
   new GLTFLoader().load('/models/xbot.glb', (gltf) => {
-    victim = makeCharacter(gltf, { body: '#e8862a', joints: '#2c3e50', helmet: '#f1c40f' });
+    victim = makeCharacter(gltf, { body: '#1b1b1d', joints: '#6b6f75', helmet: '#f1c40f' });
     victim.root.position.set(0, 0, 0.6);
-    ines = makeCharacter(gltf, { body: '#3a78c2', joints: '#1f2d3d', helmet: '#f5f5f5' });
-    ines.root.position.set(1.2, 0, -0.5);
+    sst = makeCharacter(gltf, { body: '#1f9a4a', joints: '#0f5128', helmet: '#ffffff' });
+    ines = makeCharacter(gltf, { body: '#f07f1c', joints: '#7a3a08', helmet: '#ffffff' });
+    ines.root.position.set(2.0, 0, -0.4);
     ines.root.rotation.y = -0.8;
-    const chef = makeCharacter(gltf, { body: '#6d7b86', joints: '#2c3e50', helmet: '#2a9df4' });
-    chef.root.position.set(-1.7, 0, 1.5);
-    chef.root.rotation.y = 2.3;
+    const chef = makeCharacter(gltf, { body: '#f4f5f6', joints: '#9aa4ac', helmet: '#2a9df4' });
+    chef.root.position.set(-2.4, 0, 0.4);
+    chef.root.rotation.y = 1.5;
     others = [ines, chef];
-    scene.add(victim.root, ines.root, chef.root);
+    scene.add(victim.root, sst.root, ines.root, chef.root);
   });
+  const chair = buildChair();
+  chair.visible = false;
+  scene.add(chair);
+  const _hips = new THREE.Vector3();
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 100);
   camera.position.set(...SPOTS.large.pos);
@@ -169,9 +209,11 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
   controls.maxDistance = 8;
   controls.target.set(...SPOTS.large.target);
 
-  let state = { pose: 'assis' as Pose, camera: 'large' as CameraSpot, health: 7, phoneUp: false };
+  let state = { pose: 'assis' as Pose, camera: 'large' as CameraSpot, health: 7, phoneUp: false, sst: 'loin' as SstSpot };
+  let bumpKind: GestureKind = 'claques';
   let fly: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; start: number } | null = null;
   let bumpAt = -10;
+
   let gyro: { alpha0: number | null; yaw: number; pitch: number } | null = null;
   const clock = new THREE.Clock();
   let lastT = 0;
@@ -203,14 +245,30 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
       controls.target.lerpVectors(fly.tFrom, fly.tTo, e);
       if (k >= 1) fly = null;
     }
-    const bump = Math.max(0, 1 - (t - bumpAt) * 4);
+    // geste en cours : quelques mouvements rythmés pendant ~3,5 s
+    const since = t - bumpAt;
+    const acting = since < 3.5;
+    const bump = acting ? Math.max(0, Math.sin(since * 8)) : 0;
+    const gesture: Pose = bumpKind === 'alternance' ? (since < 1.75 ? 'claques' : 'compressions') : bumpKind;
     const dt = Math.min(0.05, t - lastT);
     lastT = t;
-    if (victim) {
+    if (victim && sst) {
       victim.update(dt);
-      victim.setPose(state.pose, t, bump);
+      // pendant les claques, la victime est penchée en avant
+      victim.setPose(acting && gesture === 'claques' && state.pose === 'gorge' ? 'penche' : state.pose, t, bump);
       // la victime « bleuit » quand son état se dégrade (cyanose)
-      victim.setTint(CYANOSE, Math.max(0, Math.min(0.75, (7 - state.health) / 7)));
+      victim.setTint(CYANOSE, Math.max(0, Math.min(0.6, (7 - state.health) / 7)));
+      // chaise sous la victime assise
+      chair.visible = state.pose === 'assis';
+      if (chair.visible) {
+        victim.hips.getWorldPosition(_hips);
+        chair.position.set(_hips.x, Math.min(0, _hips.y - 0.55), _hips.z + 0.02);
+      }
+      const spot = SST_SPOTS[state.sst];
+      sst.root.position.set(...spot.pos);
+      sst.root.rotation.y = spot.rotY;
+      sst.update(dt);
+      sst.setPose(state.sst === 'derriere' ? (acting ? gesture : 'claques') : state.sst === 'genoux' ? 'genoux' : 'ok', t, state.sst === 'derriere' && acting ? bump : 0);
       for (const o of others) o.update(dt);
       ines?.setPose(state.phoneUp ? 'telephone' : 'ok', t, 0);
     }
@@ -232,7 +290,8 @@ export function createScene(canvas: HTMLCanvasElement): ImmersiveScene {
       }
       state = s;
     },
-    bump() {
+    bump(kind = 'claques') {
+      bumpKind = kind;
       bumpAt = clock.getElapsedTime();
     },
     async setGyro(on) {

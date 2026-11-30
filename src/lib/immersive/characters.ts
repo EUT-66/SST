@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone';
+export type Pose = 'assis' | 'tousse' | 'penche' | 'gorge' | 'effondre' | 'sol' | 'ok' | 'telephone' | 'claques' | 'compressions' | 'genoux';
 
 const B = (n: string) => `mixamorig${n}`;
 
 export interface Character {
   root: THREE.Group;
+  /** Os du bassin (pour poser une chaise sous la victime assise). */
+  hips: THREE.Object3D;
   setPose: (pose: Pose, t: number, bump: number) => void;
   update: (dt: number) => void;
   /** Teinte la victime (0 = couleur normale, 1 = teinte complète). */
@@ -107,8 +109,15 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
 
   const base = new THREE.Color(colors.body);
 
+  // point exprimé dans le repère du personnage (au sol, regard vers +z, gauche = +x)
+  const rootPoint = (x: number, y: number, z: number) => root.localToWorld(new THREE.Vector3(x, y, z));
+  const kneel = () => {
+    for (const s of ['L', 'R'] as const) rotateWorld(leg[s], bodyAxis(1, 0, 0), 1.5);
+  };
+
   return {
     root,
+    hips,
     update(dt) {
       mixer.update(dt);
     },
@@ -117,7 +126,7 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
     },
     setPose(pose, t, bump) {
       model.position.set(0, 0, 0);
-      model.rotation.set(0, 0, 0);
+      model.rotation.set(0, 0, 0, 'XYZ');
       model.updateWorldMatrix(true, true);
       const cough = Math.abs(Math.sin(t * 7));
       const tremble = Math.sin(t * 19) * 0.03;
@@ -147,11 +156,30 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
           break;
         }
         case 'effondre':
-          model.position.y = -0.48;
-          sit();
-          bendForward(spine, 0.6);
+          // tombe à genoux, affaissé vers l'avant
+          model.position.y = -0.47;
+          kneel();
+          bendForward(spine, 0.7);
+          bendForward(spine2, 0.2);
           rotateWorld(head, bodyAxis(1, 0, 0), 0.5);
+          for (const s of ['L', 'R'] as const) handTo(s, bodyPoint(arm[s], s === 'L' ? 0.1 : -0.1, -0.3, 0.1), bodyPoint(upLeg[s], 0, -0.4, 0.2));
           break;
+        case 'claques': {
+          // derrière la victime : une main la soutient à la poitrine, l'autre frappe entre les omoplates
+          const swing = bump > 0 ? 0.12 * (1 - bump) : 0.08;
+          bendForward(spine, 0.25);
+          handTo('L', rootPoint(0.3, 1.15, 0.2), rootPoint(0.15, 1.12, 0.62));
+          handTo('R', rootPoint(-0.3, 1.25, 0.05), rootPoint(0.12, 1.32, 0.32 - swing));
+          break;
+        }
+        case 'compressions': {
+          // bras autour de la victime, poings au creux de l'estomac, tirés vers soi et vers le haut
+          const pull = bump * 0.06;
+          bendForward(spine, 0.15);
+          handTo('L', rootPoint(0.32, 1.05, 0.3), rootPoint(0.04, 1.05 + pull, 0.58 - pull));
+          handTo('R', rootPoint(-0.32, 1.05, 0.3), rootPoint(-0.04, 1.05 + pull, 0.58 - pull));
+          break;
+        }
         case 'assis':
           model.position.y = -0.46;
           model.position.z = -0.05;
@@ -159,8 +187,17 @@ export function makeCharacter(gltf: GLTF, colors: { body: string; joints: string
           for (const s of ['L', 'R'] as const) handTo(s, bodyPoint(arm[s], s === 'L' ? 0.1 : -0.1, -0.25, 0.1), bodyPoint(upLeg[s], 0, -0.25, 0.25));
           break;
         case 'sol':
-          model.rotation.x = -Math.PI / 2;
-          model.position.set(0, 0.12, -0.9);
+          // allongé sur le dos, tête vers la droite de la scène (loin du bungalow)
+          model.rotation.set(-Math.PI / 2, -Math.PI / 2, 0, 'YXZ');
+          model.position.set(0, 0.12, 0);
+          break;
+        case 'genoux':
+          // SST à genoux à côté d'une victime au sol, mains vers sa poitrine
+          model.position.y = -0.47;
+          kneel();
+          bendForward(spine, 0.45);
+          handTo('L', rootPoint(0.25, 0.7, 0.3), rootPoint(0.06, 0.3, 0.55));
+          handTo('R', rootPoint(-0.25, 0.7, 0.3), rootPoint(-0.06, 0.3, 0.55));
           break;
       }
       // les os des hanches ne bougent pas : on garde la référence pour la mise au sol
