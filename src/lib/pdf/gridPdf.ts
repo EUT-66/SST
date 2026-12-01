@@ -3,7 +3,7 @@
 // exacts des champs du formulaire d'origine, avec le même rendu que dans Acrobat.
 import { degrees, rgb, type PDFDocument, type PDFEmbeddedPage, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import { COMPETENCE_ORDER } from '../competences';
-import { frDate } from '../format';
+import { frDate, isPlaceholderName, listName } from '../format';
 import type { CompetenceId, FormationType, GridState, IndicatorId } from '../types';
 import { A4, createDoc, embedDataUrl, printable, type FontFiles, type Fonts } from './kit';
 
@@ -212,8 +212,10 @@ async function drawGrid(doc: PDFDocument, fonts: Fonts, bg: Background, item: Gr
   });
   const text = (f: TextField, v: string) => fieldText(pages[f.page], f, v, fonts.bold);
 
-  text(FIELDS.lastName, grid.candidate.lastName);
-  text(FIELDS.firstName, grid.candidate.firstName);
+  // apprenti anonymisé (« Apprenti 3 ») : nom et prénom laissés vides, à compléter à la main
+  const anonymous = isPlaceholderName(grid.candidate);
+  text(FIELDS.lastName, anonymous ? '' : grid.candidate.lastName);
+  text(FIELDS.firstName, anonymous ? '' : grid.candidate.firstName);
   text(FIELDS.birthDate, frDate(grid.candidate.birthDate));
   text(FIELDS.from, frDate(grid.session.from));
   text(FIELDS.to, frDate(grid.session.to));
@@ -250,7 +252,7 @@ async function drawGrid(doc: PDFDocument, fonts: Fonts, bg: Background, item: Gr
 /** Génère un PDF contenant une grille (2 pages) par candidat. */
 export async function renderGridsPdf(items: GridPdfItem[], options: GridPdfOptions = {}): Promise<Uint8Array> {
   const first = items[0]?.grid.candidate;
-  const title = items.length === 1 && first ? `Grille de certification SST – ${first.lastName} ${first.firstName}` : 'Grilles de certification SST';
+  const title = items.length === 1 && first ? `Grille de certification SST – ${listName(first)}` : 'Grilles de certification SST';
   const { doc, fonts } = await createDoc(title, options.fontFiles);
   const backgrounds = await loadBackgrounds(doc, new Set(items.map((i) => i.formation ?? 'initiale')), options);
   // une signature n'est intégrée qu'une fois, même répétée sur toutes les grilles d'une session

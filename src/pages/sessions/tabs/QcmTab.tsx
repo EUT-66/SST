@@ -10,7 +10,7 @@ import { EmptyState, errorMessage, Field, Modal, useFeedback } from '../../../co
 import { useAuth } from '../../../hooks/useAuth';
 import { useData } from '../../../hooks/useData';
 import { useCollection } from '../../../hooks/useFirestore';
-import { downloadBlob, frDateTime } from '../../../lib/format';
+import { downloadBlob, frDateTime, listName } from '../../../lib/format';
 import { pickBalanced, questionMatchesTrade } from '../../../lib/quiz';
 import { applySubmissions, createRun, deleteRun, deleteSubmission, resultFor, setRunOpen } from '../../../lib/runOps';
 import type { PrivateRun, QuizType, Submission } from '../../../lib/types';
@@ -174,7 +174,7 @@ function RunCard({ run, session, learners, readOnly }: SessionBundle & { run: Pr
   const constraints = useMemo(() => [orderBy('submittedAt', 'asc')], []);
   const subs = useCollection<Submission>(run.code ? `publicRuns/${run.code}/submissions` : null, constraints, run.code);
   const applied = new Set(run.appliedLearnerIds ?? []);
-  const nameById = Object.fromEntries(learners.map((l) => [l.id, `${l.lastName} ${l.firstName}`]));
+  const nameById = Object.fromEntries(learners.map((l) => [l.id, listName(l)]));
   const joinUrl = `${window.location.origin}/apprenti/${run.code}`;
   const [projecting, setProjecting] = useState(false);
 
@@ -333,7 +333,7 @@ function RunCard({ run, session, learners, readOnly }: SessionBundle & { run: Pr
                     {missing.map((l) => (
                       <tr key={`manque-${l.id}`} className="text-ink-muted">
                         <td className="font-semibold">
-                          {l.lastName} {l.firstName}
+                          {listName(l)}
                         </td>
                         <td className="text-xs">—</td>
                         <td>

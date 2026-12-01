@@ -1,5 +1,5 @@
 // Noms des fichiers PDF des grilles : « Grille Evaluation SST 2026-2027 NOM Prénom.pdf ».
-import { todayIso } from './format';
+import { isPlaceholderName, todayIso } from './format';
 
 /** Année scolaire d'une date (AAAA-MM-JJ) : elle change au 1er septembre. */
 export function schoolYear(iso?: string | null, today = todayIso()): string {
@@ -26,7 +26,9 @@ export function formatFirstName(s: string): string {
 }
 
 export function gridFileName(candidate: { lastName: string; firstName: string }, year: string): string {
-  const name = [candidate.lastName.trim().toLocaleUpperCase('fr-FR'), formatFirstName(candidate.firstName)].filter(Boolean).join(' ');
+  const name = isPlaceholderName(candidate)
+    ? `Apprenti ${candidate.lastName}`
+    : [candidate.lastName.trim().toLocaleUpperCase('fr-FR'), formatFirstName(candidate.firstName)].filter(Boolean).join(' ');
   return `${safeFileName(`Grille Evaluation SST ${year} ${name}`)}.pdf`;
 }
 

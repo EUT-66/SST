@@ -1,14 +1,15 @@
 import { addDoc, collection, doc, increment, updateDoc } from 'firebase/firestore';
-import { ClipboardCheck, Eye, EyeOff, FileUp, Pencil, Plus, Trash2, UserMinus, Users } from 'lucide-react';
+import { ClipboardCheck, Eye, EyeOff, FileUp, Pencil, Plus, ShieldCheck, Trash2, UserMinus, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CsvImport, { type CsvResult } from '../../../components/CsvImport';
+import { anonymousLearners } from '../../../components/LearnerEntry';
 import { EmptyState, errorMessage, Field, Modal, useFeedback } from '../../../components/ui';
 import { useData } from '../../../hooks/useData';
 import { diffLearners, formatFirstName, formatLastName } from '../../../lib/csv';
 import { db } from '../../../lib/firebase';
-import { frDate } from '../../../lib/format';
-import { applyImport, deleteLearner } from '../../../lib/sessionOps';
+import { frDate, isPlaceholderName, listName } from '../../../lib/format';
+import { addLearners, applyImport, deleteLearner } from '../../../lib/sessionOps';
 import type { Learner } from '../../../lib/types';
 import type { SessionBundle } from '../SessionDetail';
 
@@ -21,7 +22,7 @@ export default function LearnersTab({ session, learners, evaluations, readOnly }
 
   const remove = async (l: Learner) => {
     const ok = await confirm({
-      title: `Supprimer ${l.firstName} ${l.lastName} ?`,
+      title: `Supprimer ${listName(l)} ?`,
       message: 'L’apprenti et son évaluation seront supprimés de la session.',
       danger: true,
       confirmLabel: 'Supprimer',
@@ -43,8 +44,34 @@ export default function LearnersTab({ session, learners, evaluations, readOnly }
     }
   };
 
+  const anonymousCount = learners.filter(isPlaceholderName).length;
+  const [anonOpen, setAnonOpen] = useState(false);
+  const [anonCount, setAnonCount] = useState(1);
+  const addAnonymous = async () => {
+    const n = anonCount;
+    setAnonOpen(false);
+    if (!n || n < 1) return;
+    // numérotation à la suite des apprentis anonymes existants
+    const max = Math.max(0, ...learners.filter(isPlaceholderName).map((l) => Number(l.lastName)));
+    try {
+      await addLearners(session.id, anonymousLearners(Math.min(60, n), max + 1), session.tradeId);
+      toast(`${Math.min(60, n)} apprenti(s) anonyme(s) ajouté(s)`);
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  };
+
   return (
     <div>
+      {anonymousCount > 0 && (
+        <p className="mb-4 flex items-start gap-2 rounded-2xl bg-sst-50 p-3 text-sm text-sst-900">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {anonymousCount} apprenti(s) anonyme(s) : sur les grilles PDF, le nom et le prénom restent vides pour être complétés à la main. Pour saisir les vrais noms
+            dans l’appli, cliquez sur le crayon de chaque apprenti.
+          </span>
+        </p>
+      )}
       {!readOnly && (
         <div className="mb-4 flex flex-wrap gap-2">
           <button className="btn-primary" onClick={() => setEditing({ tradeId: session.tradeId })}>
@@ -52,6 +79,9 @@ export default function LearnersTab({ session, learners, evaluations, readOnly }
           </button>
           <button className="btn-secondary" onClick={() => setImporting(true)}>
             <FileUp className="h-4 w-4" /> {learners.length ? 'Mettre à jour depuis un CSV' : 'Importer un CSV'}
+          </button>
+          <button className="btn-ghost" onClick={() => setAnonOpen(true)} title="Apprenti 1, Apprenti 2… sans donnée personnelle">
+            <ShieldCheck className="h-4 w-4" /> Ajouter des apprentis anonymes
           </button>
         </div>
       )}
@@ -90,7 +120,7 @@ export default function LearnersTab({ session, learners, evaluations, readOnly }
                     </td>
                     <td>
                       <p className="font-semibold">
-                        {l.lastName} {l.firstName}
+                        {listName(l)}
                       </p>
                       <p className="text-xs text-ink-muted">
                         {l.absent && <span className="badge-amber mr-1">Absent</span>}
@@ -142,6 +172,27 @@ export default function LearnersTab({ session, learners, evaluations, readOnly }
       )}
 
       <LearnerModal sessionId={session.id} learner={editing} onClose={() => setEditing(null)} />
+      <Modal
+        open={anonOpen}
+        onClose={() => setAnonOpen(false)}
+        size="sm"
+        title="Ajouter des apprentis anonymes"
+        footer={
+          <>
+            <button className="btn-ghost" onClick={() => setAnonOpen(false)}>
+              Annuler
+            </button>
+            <button className="btn-primary" onClick={addAnonymous}>
+              Ajouter
+            </button>
+          </>
+        }
+      >
+        <Field label="Nombre d’apprentis">
+          <input className="input w-28" type="number" min={1} max={60} value={anonCount} onChange={(e) => setAnonCount(Math.max(1, Math.min(60, Number(e.target.value) || 1)))} />
+        </Field>
+        <p className="mt-2 text-sm text-ink-muted">Ils sont numérotés à la suite (« Apprenti {Math.max(0, ...learners.filter(isPlaceholderName).map((l) => Number(l.lastName))) + 1} »…), sans aucune donnée personnelle.</p>
+      </Modal>
       {importing && <ReimportModal sessionId={session.id} tradeId={session.tradeId} learners={learners} onClose={() => setImporting(false)} />}
     </div>
   );
@@ -294,7 +345,7 @@ function ReimportModal({ sessionId, tradeId, learners, onClose }: { sessionId: s
         <label className="mt-4 flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4 accent-red-600" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} />
           <span>
-            Supprimer les {diff.missing.length} apprenti(s) absent(s) du fichier ({diff.missing.map((m) => `${m.lastName} ${m.firstName}`).join(', ')}) et leurs évaluations.
+            Supprimer les {diff.missing.length} apprenti(s) absent(s) du fichier ({diff.missing.map((m) => listName(m)).join(', ')}) et leurs évaluations.
           </span>
         </label>
       )}

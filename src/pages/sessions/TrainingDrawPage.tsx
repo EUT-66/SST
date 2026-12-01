@@ -28,6 +28,7 @@ import {
 } from '../../lib/trainingOps';
 import type { CasePool, Learner, PracticalCase, Session, TrainingDraw, TrainingResult, TrainingVerdict } from '../../lib/types';
 import { useSessionBundle } from './SessionDetail';
+import { shortName } from '../../lib/format';
 
 /**
  * Entraînement à la mise en pratique : roue et cas tirés au hasard comme pour la certification,
@@ -54,7 +55,7 @@ export default function TrainingDrawPage() {
   const state = useMemo(() => (session ? { ...emptyTraining(session), ...(training.data ?? {}) } : null), [session, training.data]);
   const drawnIds = useMemo(() => new Set(state?.passages.map((p) => p.learnerId)), [state]);
   const remaining = useMemo(() => learners.filter((l) => !l.absent && !drawnIds.has(l.id)), [learners, drawnIds]);
-  const items: WheelItem[] = remaining.map((l) => ({ id: l.id, label: `${l.firstName} ${l.lastName.charAt(0)}.` }));
+  const items: WheelItem[] = remaining.map((l) => ({ id: l.id, label: shortName(l) }));
   const learnerById = useMemo(() => Object.fromEntries(learners.map((l) => [l.id, l])), [learners]);
   const canEdit = !!session && session.status !== 'closed' && (session.trainerId === profile?.uid || profile?.role === 'admin');
 

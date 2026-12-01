@@ -7,7 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useCollection, useDocument } from '../../hooks/useFirestore';
 import { db } from '../../lib/firebase';
-import { frDate, frDateTime } from '../../lib/format';
+import { compareLearners, frDate, frDateTime } from '../../lib/format';
 import { FORMATION_LABELS, formationOf, PHASE_LABELS, sessionPhase } from '../../lib/sessions';
 import type { Evaluation, Learner, PrivateRun, Session } from '../../lib/types';
 import LearnersTab from './tabs/LearnersTab';
@@ -30,7 +30,7 @@ export function useSessionBundle(sid: string | undefined) {
   const evaluations = useCollection<Evaluation & { id: string }>(sid ? `sessions/${sid}/evaluations` : null);
   const runs = useCollection<PrivateRun>(sid ? `sessions/${sid}/runs` : null);
   const sortedLearners = useMemo(
-    () => [...learners.data].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, 'fr')),
+    () => [...learners.data].sort(compareLearners),
     [learners.data],
   );
   const evalMap = useMemo(() => Object.fromEntries(evaluations.data.map((e) => [e.id, e])), [evaluations.data]);

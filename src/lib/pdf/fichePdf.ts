@@ -1,7 +1,7 @@
 // Fiche d'évaluation SST d'un apprenti (cas pratique, entretien, QCM, bilan).
 import { rgb, type PDFDocument } from 'pdf-lib';
 import { COMPETENCE_LABELS, COMPETENCE_ORDER } from '../competences';
-import { frDate } from '../format';
+import { frDate, listName } from '../format';
 import type { EvaluationSummary } from '../grid';
 import { formationOf } from '../sessions';
 import type { Evaluation, Learner, PracticalCase, Session } from '../types';
@@ -64,7 +64,7 @@ function renderOne(doc: PDFDocument, fonts: Fonts, input: FicheInput) {
   const p = () => f.p;
 
   // Identité
-  p().text(`${learner.lastName} ${learner.firstName}`, M, f.y, { font: fonts.bold, size: 16 });
+  p().text(listName(learner), M, f.y, { font: fonts.bold, size: 16 });
   f.y += 22;
   const meta = [
     learner.birthDate && `Né(e) le ${frDate(learner.birthDate)}`,

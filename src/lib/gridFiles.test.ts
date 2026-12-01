@@ -12,6 +12,7 @@ describe('noms des fichiers de grille', () => {
 
   it('nomme la grille « Grille Evaluation SST 2026-2027 NOM Prénom »', () => {
     expect(gridFileName({ lastName: 'Benali', firstName: 'yanis' }, '2026-2027')).toBe('Grille Evaluation SST 2026-2027 BENALI Yanis.pdf');
+    expect(gridFileName({ lastName: '3', firstName: 'Apprenti' }, '2026-2027')).toBe('Grille Evaluation SST 2026-2027 Apprenti 3.pdf');
     expect(gridFileName({ lastName: 'de la Tour', firstName: 'JEAN-MARC' }, '2026-2027')).toBe('Grille Evaluation SST 2026-2027 DE LA TOUR Jean-Marc.pdf');
     expect(gridFileName({ lastName: 'N’Diaye', firstName: 'Awa' }, '2026-2027')).toBe('Grille Evaluation SST 2026-2027 N’DIAYE Awa.pdf');
   });

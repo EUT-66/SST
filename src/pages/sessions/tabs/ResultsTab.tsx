@@ -6,7 +6,7 @@ import { EmptyState, errorMessage, Spinner, useFeedback } from '../../../compone
 import { useAuth } from '../../../hooks/useAuth';
 import { useData } from '../../../hooks/useData';
 import { COMPETENCE_ORDER } from '../../../lib/competences';
-import { downloadBlob, frDate, slug } from '../../../lib/format';
+import { downloadBlob, frDate, listName, slug } from '../../../lib/format';
 import { gridForLearner, summarize } from '../../../lib/grid';
 import { gridFileName, schoolYear, sessionGridsFileName, uniqueNames } from '../../../lib/gridFiles';
 import { formationOf } from '../../../lib/sessions';
@@ -161,7 +161,7 @@ export default function ResultsTab({ session, learners, evaluations }: SessionBu
               <tr key={l.id}>
                 <td>
                   <p className="font-semibold">
-                    {l.lastName} {l.firstName}
+                    {listName(l)}
                     {l.absent && <span className="badge-blue ml-2">Absent</span>}
                   </p>
                   {ev?.gridEdited && <p className="text-xs text-sky-700">Grille vérifiée par le formateur</p>}

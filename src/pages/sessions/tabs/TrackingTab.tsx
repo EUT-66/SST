@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { EmptyState, errorMessage, Spinner } from '../../../components/ui';
 import { useCollection } from '../../../hooks/useFirestore';
 import { db } from '../../../lib/firebase';
-import { frDateTime } from '../../../lib/format';
+import { frDateTime, listName } from '../../../lib/format';
 import { overall, practiceEntries, qcmEntries, simEntries, stats, type TrackEntry, type TrackKind, type TrackStats } from '../../../lib/tracking';
 import type { SimResult, Submission, TrainingResult } from '../../../lib/types';
 import type { SessionBundle } from '../SessionDetail';
@@ -110,7 +110,7 @@ export default function TrackingTab({ session, learners, runs, evaluations }: Se
               <button className="flex w-full flex-wrap items-center gap-3 p-4 text-left" onClick={() => setOpen(isOpen ? null : l.id)} aria-expanded={isOpen}>
                 {isOpen ? <ChevronDown className="h-5 w-5 shrink-0 text-ink-muted" /> : <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" />}
                 <span className="min-w-[10rem] flex-1 font-bold">
-                  {l.lastName.toUpperCase()} {l.firstName}
+                  {listName(l)}
                   {l.absent && <span className="badge-gray ml-2">absent</span>}
                 </span>
                 {KINDS.map((k) => {

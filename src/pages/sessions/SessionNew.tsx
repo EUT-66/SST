@@ -1,15 +1,16 @@
 import clsx from 'clsx';
-import { addDoc, collection } from 'firebase/firestore';
-import { ArrowLeft, ArrowRight, Check, GraduationCap, RefreshCcw, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { addDoc, collection, doc, setDoc } from 'firebase/firestore';
+import { ArrowLeft, ArrowRight, Check, GraduationCap, Plus, RefreshCcw, Sparkles } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CsvImport, { type CsvResult } from '../../components/CsvImport';
+import type { CsvResult } from '../../components/CsvImport';
+import LearnerEntry from '../../components/LearnerEntry';
 import { errorMessage, Field, PageHeader, Spinner, useFeedback } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
-import { detectSessionTrade } from '../../lib/csv';
+import { detectSessionTrade, type ImportedLearner } from '../../lib/csv';
 import { db } from '../../lib/firebase';
-import { fullName, todayIso } from '../../lib/format';
+import { fullName, slug, todayIso } from '../../lib/format';
 import { addLearners } from '../../lib/sessionOps';
 import { FORMATION_LABELS } from '../../lib/sessions';
 import type { CasePool, FormationType, Session } from '../../lib/types';
@@ -22,7 +23,7 @@ const FORMATION_CHOICES: { id: FormationType; icon: React.ReactNode; help: strin
 ];
 
 export default function SessionNew() {
-  const { profile } = useAuth();
+  const { profile, can } = useAuth();
   const { trades } = useData();
   const { toast } = useFeedback();
   const navigate = useNavigate();
@@ -30,6 +31,12 @@ export default function SessionNew() {
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState({ title: '', groupName: '', location: '', startDate: todayIso(), endDate: todayIso() });
   const [csv, setCsv] = useState<CsvResult | null>(null);
+  const [entered, setEntered] = useState<ImportedLearner[]>([]);
+  const onLearners = useCallback((l: ImportedLearner[]) => setEntered(l), []);
+  const onCsv = useCallback((c: CsvResult | null) => setCsv(c), []);
+  // nouveau métier saisi directement ici (formation hors des métiers prévus)
+  const [newTrade, setNewTrade] = useState<{ code: string; label: string } | null>(null);
+  const [savingTrade, setSavingTrade] = useState(false);
   const [tradeId, setTradeId] = useState('');
   const [casePool, setCasePool] = useState<CasePool>('both');
   const [formationType, setFormationType] = useState<FormationType>('initiale');
@@ -41,13 +48,32 @@ export default function SessionNew() {
 
   const goToTrade = () => setStep(2);
 
+  const createTrade = async () => {
+    if (!newTrade) return;
+    const code = newTrade.code.trim().toUpperCase();
+    const label = newTrade.label.trim();
+    const id = slug(code || label);
+    if (!id || !label) return;
+    setSavingTrade(true);
+    try {
+      if (!trades.some((t) => t.id === id)) await setDoc(doc(db, 'trades', id), { code: code || label.slice(0, 4).toUpperCase(), label, keywords: [], order: trades.length + 1 });
+      setTradeId(id);
+      setNewTrade(null);
+      toast('Métier ajouté');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setSavingTrade(false);
+    }
+  };
+
   const create = async () => {
     if (!profile || !selectedTrade) return;
     const tradeId = selectedTrade;
     setBusy(true);
     try {
       const trade = trades.find((t) => t.id === tradeId);
-      const group = info.groupName.trim() || csv?.learners.find((l) => l.groupName)?.groupName || '';
+      const group = info.groupName.trim() || entered.find((l) => l.groupName)?.groupName || '';
       const session: Omit<Session, 'id'> = {
         title: info.title.trim() || `${formationType === 'mac' ? 'MAC SST' : 'SST'} ${trade?.code ?? ''} ${group}`.replace(/\s+/g, ' ').trim(),
         trainerId: profile.uid,
@@ -68,7 +94,7 @@ export default function SessionNew() {
         updatedAt: Date.now(),
       };
       const ref = await addDoc(collection(db, 'sessions'), session);
-      if (csv?.learners.length) await addLearners(ref.id, csv.learners, tradeId);
+      if (entered.length) await addLearners(ref.id, entered, tradeId);
       toast('Session créée');
       navigate(`/sessions/${ref.id}`);
     } catch (err) {
@@ -149,9 +175,9 @@ export default function SessionNew() {
 
         {step === 1 && (
           <div>
-            <h2 className="section-title mb-1">Importer les apprentis</h2>
-            <p className="mb-4 text-sm text-ink-muted">Exportez la liste du groupe depuis Netyparéo au format CSV. Vous pourrez aussi ajouter, modifier ou réimporter les apprentis plus tard.</p>
-            <CsvImport onChange={setCsv} />
+            <h2 className="section-title mb-1">Apprentis</h2>
+            <p className="mb-4 text-sm text-ink-muted">Vous pourrez aussi ajouter, modifier ou réimporter les apprentis plus tard.</p>
+            <LearnerEntry onChange={onLearners} onCsv={onCsv} />
           </div>
         )}
 
@@ -182,7 +208,43 @@ export default function SessionNew() {
                   <span className="text-sm font-semibold">{t.label}</span>
                 </button>
               ))}
+              {!newTrade && (
+                <button
+                  type="button"
+                  onClick={() => (can('manageTrades') ? setNewTrade({ code: '', label: '' }) : toast('Seule l’administratrice peut ajouter un métier (Paramètres › Métiers).', 'info'))}
+                  className="flex items-center gap-3 rounded-xl border border-dashed border-sst-300 p-3 text-left text-sst-800 transition hover:bg-sst-50"
+                >
+                  <span className="flex w-12 shrink-0 justify-center">
+                    <Plus className="h-5 w-5" />
+                  </span>
+                  <span className="text-sm font-semibold">Autre métier…</span>
+                </button>
+              )}
             </div>
+            {newTrade && (
+              <div className="rounded-2xl border border-sst-200 bg-sst-50/50 p-4">
+                <p className="mb-3 text-sm font-bold">Nouveau métier</p>
+                <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+                  <Field label="Code">
+                    <input className="input uppercase" maxLength={6} placeholder="ex. TER" value={newTrade.code} onChange={(e) => setNewTrade({ ...newTrade, code: e.target.value })} />
+                  </Field>
+                  <Field label="Intitulé">
+                    <input className="input" placeholder="ex. Agent de service, vendeur, cuisinier…" value={newTrade.label} onChange={(e) => setNewTrade({ ...newTrade, label: e.target.value })} />
+                  </Field>
+                </div>
+                <p className="mt-2 text-xs text-ink-muted">
+                  Sans cas pratiques propres à ce métier, le tirage au sort utilise les cas de la vie quotidienne. Vous pourrez créer des cas pour ce métier dans « Cas pratiques ».
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" className="btn-primary btn-sm" disabled={!newTrade.label.trim() || savingTrade} onClick={createTrade}>
+                    <Check className="h-4 w-4" /> Ajouter ce métier
+                  </button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setNewTrade(null)}>
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
             {trades.length === 0 && <p className="text-sm text-amber-700">Aucun métier configuré : demandez à l’administratrice d’installer le contenu par défaut.</p>}
             <Field label="Cas pratiques proposés au tirage au sort">
               <select className="input" value={casePool} onChange={(e) => setCasePool(e.target.value as CasePool)}>
@@ -205,7 +267,7 @@ export default function SessionNew() {
           )}
           {step === 1 && (
             <button className="btn-primary" onClick={goToTrade}>
-              {csv ? `Continuer avec ${csv.learners.length} apprenti(s)` : 'Ajouter les apprentis plus tard'} <ArrowRight className="h-4 w-4" />
+              {entered.length ? `Continuer avec ${entered.length} apprenti(s)` : 'Ajouter les apprentis plus tard'} <ArrowRight className="h-4 w-4" />
             </button>
           )}
           {step === 2 && (

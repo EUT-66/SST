@@ -1,12 +1,12 @@
 // Création et correction des passations de QCM.
 import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
-import { accessCode, newId } from './format';
+import { accessCode, newId, shortName } from './format';
 import { scoreAnswers, stripCorrection, toRunQuestion } from './quiz';
 import type { Learner, PrivateRun, PublicRun, QcmResult, Question, QuizType, Session, Submission } from './types';
 
 export function learnerLabel(l: Learner): string {
-  return `${l.firstName} ${l.lastName.charAt(0)}.`;
+  return shortName(l);
 }
 
 export async function createRun(params: {

@@ -13,6 +13,7 @@ import { useDocument } from '../../hooks/useFirestore';
 import { trainingPath } from '../../lib/trainingOps';
 import type { Learner, TrainingDraw } from '../../lib/types';
 import { useSessionBundle } from './SessionDetail';
+import { shortName } from '../../lib/format';
 
 export default function DrawPage() {
   const { sid } = useParams();
@@ -27,7 +28,7 @@ export default function DrawPage() {
 
   const remaining = useMemo(() => learners.filter((l) => !l.absent && !l.drawOrder), [learners]);
   const drawnList = useMemo(() => learners.filter((l) => l.drawOrder).sort((a, b) => (a.drawOrder ?? 0) - (b.drawOrder ?? 0)), [learners]);
-  const items: WheelItem[] = remaining.map((l) => ({ id: l.id, label: `${l.firstName} ${l.lastName.charAt(0)}.` }));
+  const items: WheelItem[] = remaining.map((l) => ({ id: l.id, label: shortName(l) }));
   const training = useDocument<TrainingDraw>(sid ? trainingPath(sid) : null);
   const played = useMemo(() => [...new Set([...(training.data?.usedCaseIds ?? []), ...(training.data?.passages ?? []).map((p) => p.caseId ?? '')])], [training.data]);
   const examLeft = session ? examCases(cases, session).length : 0;

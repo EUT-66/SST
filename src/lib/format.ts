@@ -84,3 +84,33 @@ export function slug(s: string): string {
     .replace(/^-|-$/g, '')
     .toLowerCase();
 }
+
+// ---------------------------------------------------------------- Apprentis anonymes (« Apprenti 1 », « Apprenti 2 »…)
+
+type Named = { firstName?: string; lastName?: string };
+
+/** Apprenti anonymisé : prénom « Apprenti » et un numéro à la place du nom (le vrai nom est ajouté plus tard, ou à la main). */
+export function isPlaceholderName(p: Named): boolean {
+  return p.firstName === 'Apprenti' && /^\d+$/.test(p.lastName ?? '');
+}
+
+export function placeholderLearner(n: number): { firstName: string; lastName: string } {
+  return { firstName: 'Apprenti', lastName: String(n) };
+}
+
+/** Nom court : « Prénom N. », ou « Apprenti 3 ». */
+export function shortName(p: Named): string {
+  if (isPlaceholderName(p)) return `Apprenti ${p.lastName}`;
+  return `${p.firstName ?? ''} ${(p.lastName ?? '').charAt(0)}.`.trim();
+}
+
+/** Nom pour les listes : « NOM Prénom », ou « Apprenti 3 ». */
+export function listName(p: Named): string {
+  if (isPlaceholderName(p)) return `Apprenti ${p.lastName}`;
+  return `${p.lastName ?? ''} ${p.firstName ?? ''}`.trim();
+}
+
+/** Tri alphabétique des apprentis (les numéros dans l'ordre : 2 avant 10). */
+export function compareLearners(a: Named, b: Named): number {
+  return listName(a).localeCompare(listName(b), 'fr', { numeric: true });
+}
