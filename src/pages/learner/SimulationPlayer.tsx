@@ -1,9 +1,10 @@
 import clsx from 'clsx';
-import { AlertTriangle, ArrowLeft, ArrowRight, BellRing, HeartPulse, RotateCcw, Search, ShieldCheck, Stethoscope, Eye } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BellRing, CheckCircle2, HeartPulse, RotateCcw, Search, ShieldCheck, Stethoscope, Eye } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { SCENARIOS } from '../../data/scenarios';
 import { choose, currentEnding, currentStep, playScore, QUALITY, startPlay, type PlayState } from '../../lib/scenarioEngine';
+import { readSimIdentity, sendSimAnalysis, sendSimResult } from '../../lib/simResults';
 import type { ScenarioChoice, ScenarioOutcome, ScenarioPhase } from '../../lib/types';
 
 const PHASES: { id: ScenarioPhase; label: string; icon: ReactNode }[] = [
@@ -110,18 +111,63 @@ export default function SimulationPlayer() {
           )}
         </>
       )}
-      {ending && <Ending scenarioId={scenario.id} play={play} outcome={ending.outcome} title={ending.title} text={ending.text} onRestart={restart} back={back} />}
+      {ending && <Ending scenarioId={scenario.id} play={play} outcome={ending.outcome} title={ending.title} text={ending.text} onRestart={restart} back={back} version="2d" />}
     </Shell>
   );
 }
 
-export function Ending({ scenarioId, play, outcome, title, text, onRestart, back }: { scenarioId: string; play: PlayState; outcome: ScenarioOutcome; title: string; text: string; onRestart: () => void; back: string }) {
+export function Ending({
+  scenarioId,
+  play,
+  outcome,
+  title,
+  text,
+  onRestart,
+  back,
+  version,
+}: {
+  scenarioId: string;
+  play: PlayState;
+  outcome: ScenarioOutcome;
+  title: string;
+  text: string;
+  onRestart: () => void;
+  back: string;
+  version: '2d' | '3d';
+}) {
   const scenario = SCENARIOS.find((s) => s.id === scenarioId)!;
+  const [params] = useSearchParams();
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const score = playScore(play);
   const analysisDone = Object.keys(answers).length === scenario.analysis.length;
   const analysisOk = scenario.analysis.filter((a) => a.choices[answers[a.key]]?.correct).length;
   const errors = play.history.filter((h) => h.choice.quality !== 'bon');
+
+  // lien de session : le score part chez le formateur dès la fin, l'analyse quand elle est terminée
+  const code = params.get('s') ?? '';
+  const [sent, setSent] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
+  const resultId = useRef<string | null>(null);
+  const send = async () => {
+    const who = code ? readSimIdentity(code) : null;
+    if (!who || resultId.current) return;
+    setSent('sending');
+    try {
+      resultId.current = await sendSimResult(code, who, { scenarioId, scenarioTitle: scenario.title, score, outcome, version });
+      setSent('ok');
+    } catch {
+      setSent('error');
+    }
+  };
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (analysisDone && resultId.current) void sendSimAnalysis(code, resultId.current, analysisOk, scenario.analysis.length).catch(() => undefined);
+  }, [analysisDone, analysisOk, code, scenario.analysis.length, sent]);
 
   return (
     <div>
@@ -132,6 +178,19 @@ export function Ending({ scenarioId, play, outcome, title, text, onRestart, back
         <p className="mt-4 font-display text-3xl font-extrabold">{score} %</p>
         <p className="text-xs opacity-90">de bonnes décisions</p>
       </div>
+      {sent === 'ok' && (
+        <p className="mt-2 flex items-center justify-center gap-1 text-xs font-semibold text-sst-700">
+          <CheckCircle2 className="h-3.5 w-3.5" /> Résultat envoyé à ton formateur
+        </p>
+      )}
+      {sent === 'error' && (
+        <p className="mt-2 text-center text-xs text-red-700">
+          L’envoi du résultat a échoué.{' '}
+          <button className="font-semibold underline" onClick={send}>
+            Réessayer
+          </button>
+        </p>
+      )}
 
       {errors.length > 0 && (
         <div className="mt-5">

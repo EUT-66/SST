@@ -1,5 +1,5 @@
 import { doc, updateDoc } from 'firebase/firestore';
-import { Award, Dices, Dumbbell, ListChecks, Lock, Settings, Unlock, Users } from 'lucide-react';
+import { Award, Dices, Dumbbell, ListChecks, Lock, Settings, TrendingUp, Unlock, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { EmptyState, errorMessage, PageHeader, PageLoader, Tabs, useFeedback } from '../../components/ui';
@@ -14,6 +14,7 @@ import LearnersTab from './tabs/LearnersTab';
 import QcmTab from './tabs/QcmTab';
 import ResultsTab from './tabs/ResultsTab';
 import SessionSettingsTab from './tabs/SessionSettingsTab';
+import TrackingTab from './tabs/TrackingTab';
 
 export interface SessionBundle {
   session: Session;
@@ -44,7 +45,7 @@ export function useSessionBundle(sid: string | undefined) {
   };
 }
 
-type Tab = 'apprentis' | 'qcm' | 'resultats' | 'parametres';
+type Tab = 'apprentis' | 'qcm' | 'suivi' | 'resultats' | 'parametres';
 
 export default function SessionDetail() {
   const { sid } = useParams();
@@ -125,6 +126,7 @@ export default function SessionDetail() {
         tabs={[
           { id: 'apprentis', label: 'Apprentis', icon: <Users className="h-4 w-4" /> },
           { id: 'qcm', label: 'QCM', icon: <ListChecks className="h-4 w-4" /> },
+          { id: 'suivi', label: 'Suivi des entraînements', icon: <TrendingUp className="h-4 w-4" /> },
           { id: 'resultats', label: 'Évaluations et grilles', icon: <Award className="h-4 w-4" /> },
           { id: 'parametres', label: 'Paramètres', icon: <Settings className="h-4 w-4" /> },
         ]}
@@ -132,6 +134,7 @@ export default function SessionDetail() {
 
       {tab === 'apprentis' && <LearnersTab {...bundle} />}
       {tab === 'qcm' && <QcmTab {...bundle} />}
+      {tab === 'suivi' && <TrackingTab {...bundle} />}
       {tab === 'resultats' && <ResultsTab {...bundle} />}
       {tab === 'parametres' && <SessionSettingsTab {...bundle} canEdit={isOwner} />}
     </div>

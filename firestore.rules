@@ -148,5 +148,33 @@ service cloud.firestore {
         allow list, delete: if signedIn() && (run().ownerId == request.auth.uid || isAdmin());
       }
     }
+
+    // ------------------------------------------------------------ Simulations sur téléphone
+    // L'apprenti choisit son nom dans la liste de la session et dépose le score de chaque simulation terminée.
+    match /publicSims/{code} {
+      allow get: if signedIn();
+      allow list: if isStaff();
+      allow create: if isStaff() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isStaff() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      function sims() {
+        return get(/databases/$(database)/documents/publicSims/$(code)).data;
+      }
+
+      match /results/{rid} {
+        allow create: if signedIn()
+          && sims().open == true
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.learnerId in sims().learnerIds
+          && request.resource.data.score is number
+          && request.resource.data.score >= 0 && request.resource.data.score <= 100;
+        // seul l'analyse de fin de partie peut être ajoutée ensuite, par le même téléphone
+        allow update: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['analysisOk', 'analysisTotal']);
+        allow get: if signedIn() && (resource.data.uid == request.auth.uid || sims().ownerId == request.auth.uid || isAdmin());
+        allow list, delete: if signedIn() && (sims().ownerId == request.auth.uid || isAdmin());
+      }
+    }
   }
 }

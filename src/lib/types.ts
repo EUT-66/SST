@@ -206,6 +206,8 @@ export interface Session {
   id: string;
   title: string;
   trainerId: string;
+  /** Code d'accès des simulations sur téléphone, pour remonter les scores des apprentis. */
+  simCode?: string;
   trainerName: string;
   tradeId: string;
   /** Absent des sessions créées avant l'ajout du MAC : formation initiale. */
@@ -435,4 +437,49 @@ export interface Scenario {
   endings: ScenarioEnding[];
   /** Analyse après l'intervention : danger, situation dangereuse, événement, dommage. */
   analysis: AnalysisItem[];
+}
+
+/** Accès aux simulations sur téléphone d'une session : publicSims/{code}. */
+export interface PublicSims {
+  code: string;
+  sessionId: string;
+  ownerId: string;
+  open: boolean;
+  learners: { id: string; label: string }[];
+  learnerIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Une simulation terminée par un apprenti : publicSims/{code}/results/{id}. */
+export interface SimResult {
+  id: string;
+  learnerId: string;
+  label: string;
+  uid: string;
+  scenarioId: string;
+  scenarioTitle: string;
+  /** Pourcentage de bonnes décisions. */
+  score: number;
+  outcome: ScenarioOutcome;
+  version: '2d' | '3d';
+  analysisOk?: number;
+  analysisTotal?: number;
+  finishedAt: number;
+}
+
+export type TrainingVerdict = 'reussi' | 'partiel' | 'a_retravailler';
+
+/** Résultat d'une mise en pratique d'entraînement : sessions/{id}/trainingResults/{série}-{apprenti}. */
+export interface TrainingResult {
+  id: string;
+  learnerId: string;
+  caseId: string;
+  caseTitle: string;
+  series: number;
+  /** Actions attendues cochées / total. */
+  checked: number;
+  total: number;
+  verdict: TrainingVerdict;
+  at: number;
 }

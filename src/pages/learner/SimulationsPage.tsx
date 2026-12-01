@@ -1,10 +1,12 @@
 import clsx from 'clsx';
-import { ArrowRight, Box, CheckCircle2, HeartPulse, Play } from 'lucide-react';
+import { ArrowRight, Box, CheckCircle2, HeartPulse, Play, Send, UserRound } from 'lucide-react';
 import { IMMERSIVE } from '../../lib/immersive/staging';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SCENARIOS } from '../../data/scenarios';
 import { SECOURIR_THEMES, type SecourirTheme } from '../../lib/secourirThemes';
+import { loadSimAccess, readSimIdentity, writeSimIdentity } from '../../lib/simResults';
+import type { PublicSims } from '../../lib/types';
 import { readBest } from './SimulationPlayer';
 
 const themeLabel = Object.fromEntries(SECOURIR_THEMES.map((t) => [t.id, t.label]));
@@ -19,6 +21,23 @@ export default function SimulationsPage() {
     [trade, excluded],
   );
   const query = params.toString();
+  // lien de la session (paramètre s) : l'apprenti choisit son nom, ses scores remontent au formateur
+  const code = params.get('s') ?? '';
+  const [access, setAccess] = useState<PublicSims | null | 'loading'>(code ? 'loading' : null);
+  const [who, setWho] = useState(() => (code ? readSimIdentity(code) : null));
+  const [anonymous, setAnonymous] = useState(false);
+  useEffect(() => {
+    if (!code) return;
+    loadSimAccess(code)
+      .then((a) => setAccess(a))
+      .catch(() => setAccess(null));
+  }, [code]);
+  const choose = (w: { learnerId: string; label: string } | null) => {
+    writeSimIdentity(code, w);
+    setWho(w);
+  };
+  const tracked = !!code && access !== 'loading' && !!access?.open;
+  const mustChoose = tracked && !who && !anonymous;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-sst-600 via-sst-700 to-sst-900 px-4 py-6">
@@ -31,6 +50,38 @@ export default function SimulationsPage() {
         <p className="mt-1 text-sm text-ink-muted">
           Tu es le SST. À chaque étape, fais le bon choix : chacun peut sauver la victime… ou aggraver son état. Entraîne-toi autant que tu veux.
         </p>
+        {code && access === 'loading' && <p className="mt-4 text-sm text-ink-muted">Connexion à ta session…</p>}
+        {code && access !== 'loading' && !tracked && (
+          <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Ce lien de session n’est plus actif : tu peux t’entraîner, mais tes résultats ne seront pas envoyés.</p>
+        )}
+        {mustChoose && typeof access === 'object' && access && (
+          <div className="mt-5">
+            <p className="font-bold">Qui es-tu ?</p>
+            <p className="text-sm text-ink-muted">Tes scores seront envoyés à ton formateur.</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {access.learners.map((l) => (
+                <button key={l.id} className="rounded-2xl border-2 border-slate-200 p-3 text-left font-semibold transition hover:border-sst-400" onClick={() => choose({ learnerId: l.id, label: l.label })}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <button className="mt-3 text-sm text-ink-muted underline" onClick={() => setAnonymous(true)}>
+              Je ne suis pas dans la liste : jouer sans envoyer mes résultats
+            </button>
+          </div>
+        )}
+        {tracked && who && (
+          <p className="mt-4 flex items-center gap-2 rounded-xl bg-sst-50 p-3 text-sm text-sst-900">
+            <UserRound className="h-4 w-4 shrink-0" />
+            <span className="flex-1">
+              <b>{who.label}</b> · <Send className="inline h-3.5 w-3.5" /> tes scores sont envoyés à ton formateur
+            </span>
+            <button className="font-semibold underline" onClick={() => choose(null)}>
+              Changer
+            </button>
+          </p>
+        )}
+        {!mustChoose && (
         <ul className="mt-6 space-y-3">
           {list.map((s) => {
             const best = readBest(s.id);
@@ -64,6 +115,7 @@ export default function SimulationsPage() {
           })}
           {list.length === 0 && <p className="text-sm text-ink-muted">Aucune simulation pour l’instant.</p>}
         </ul>
+        )}
       </div>
     </div>
   );

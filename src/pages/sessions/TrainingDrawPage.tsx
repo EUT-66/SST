@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { ArrowLeft, Dices, Dumbbell, ExternalLink, Eye, EyeOff, ListOrdered, Maximize, RotateCcw, Shuffle, Smartphone, Sparkles } from 'lucide-react';
 import QrCode from '../../components/QrCode';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CaseSheet from '../../components/CaseSheet';
 import Confetti from '../../components/Confetti';
@@ -10,7 +10,10 @@ import { errorMessage, Modal, PageLoader, useFeedback } from '../../components/u
 import Wheel, { type WheelItem } from '../../components/Wheel';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
-import { useDocument } from '../../hooks/useFirestore';
+import { useCollection, useDocument } from '../../hooks/useFirestore';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
+import { ensureSimAccess } from '../../lib/simResults';
 import {
   changeTrainingCase,
   drawAllTraining,
@@ -23,7 +26,7 @@ import {
   toggleTrainingTheme,
   trainingPool,
 } from '../../lib/trainingOps';
-import type { CasePool, PracticalCase, TrainingDraw } from '../../lib/types';
+import type { CasePool, Learner, PracticalCase, Session, TrainingDraw, TrainingResult, TrainingVerdict } from '../../lib/types';
 import { useSessionBundle } from './SessionDetail';
 
 /**
@@ -40,6 +43,9 @@ export default function TrainingDrawPage() {
   const [winnerId, setWinnerId] = useState<string | null>(null);
   const [reveal, setReveal] = useState<Record<string, boolean>>({});
   const [showCase, setShowCase] = useState<PracticalCase | null>(null);
+  // apprenti concerné par la fiche ouverte (pour enregistrer le résultat de son passage)
+  const [caseLearner, setCaseLearner] = useState<string | null>(null);
+  const results = useCollection<TrainingResult>(sid ? `sessions/${sid}/trainingResults` : null);
   const [resetOpen, setResetOpen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
@@ -235,6 +241,7 @@ export default function TrainingDrawPage() {
                     <div className="flex items-center gap-3">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-white">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{l ? `${l.firstName} ${l.lastName}` : 'Apprenti retiré'}</span>
+                      <VerdictBadge result={results.data.find((r) => r.id === `${state.series}-${p.learnerId}`)} />
                     </div>
                     <div className="mt-2 flex items-center gap-2 pl-11 text-xs">
                       {kase ? (
@@ -242,7 +249,10 @@ export default function TrainingDrawPage() {
                           <button className="text-sst-700" onClick={() => setReveal({ ...reveal, [p.learnerId]: !reveal[p.learnerId] })} aria-label={reveal[p.learnerId] ? 'Masquer le cas' : 'Afficher le cas'}>
                             {reveal[p.learnerId] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
-                          <button className={clsx('flex-1 truncate text-left hover:underline', !reveal[p.learnerId] && 'select-none blur-[5px]')} onClick={() => setShowCase(kase)}>
+                          <button className={clsx('flex-1 truncate text-left hover:underline', !reveal[p.learnerId] && 'select-none blur-[5px]')} onClick={() => {
+                              setCaseLearner(p.learnerId);
+                              setShowCase(kase);
+                            }}>
                             {kase.number ? `n° ${kase.number} – ` : ''}
                             {kase.title}
                           </button>
@@ -284,7 +294,13 @@ export default function TrainingDrawPage() {
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {winnerCase && (
-                <button className="btn-secondary" onClick={() => setShowCase(winnerCase)}>
+                <button
+                  className="btn-secondary"
+                  onClick={() => {
+                    setCaseLearner(winner.id);
+                    setShowCase(winnerCase);
+                  }}
+                >
                   <Eye className="h-4 w-4" /> Mise en situation
                 </button>
               )}
@@ -299,9 +315,22 @@ export default function TrainingDrawPage() {
         </div>
       )}
 
-      {showCase && <CaseModal kase={showCase} onClose={() => setShowCase(null)} />}
+      {showCase && (
+        <CaseModal
+          kase={showCase}
+          sessionId={session.id}
+          series={state.series}
+          learner={caseLearner ? learnerById[caseLearner] : undefined}
+          previous={results.data.find((r) => r.id === `${state.series}-${caseLearner}`)}
+          canEdit={canEdit}
+          onClose={() => {
+            setShowCase(null);
+            setCaseLearner(null);
+          }}
+        />
+      )}
 
-      {simOpen && <SimulationsQr tradeId={session.tradeId} excluded={state.excludedThemes ?? []} onClose={() => setSimOpen(false)} />}
+      {simOpen && <SimulationsQr session={session} learners={learners} ownerId={profile?.uid ?? ''} excluded={state.excludedThemes ?? []} onClose={() => setSimOpen(false)} />}
 
       <Modal
         open={orderOpen}
@@ -352,9 +381,76 @@ export default function TrainingDrawPage() {
   );
 }
 
-/** Mise en situation et actions attendues, pour mener puis débriefer l'exercice (rien n'est enregistré). */
-function CaseModal({ kase, onClose }: { kase: PracticalCase; onClose: () => void }) {
+export const VERDICTS: Record<TrainingVerdict, { label: string; badge: string }> = {
+  reussi: { label: 'Réussi', badge: 'badge-green' },
+  partiel: { label: 'Partiel', badge: 'badge-amber' },
+  a_retravailler: { label: 'À retravailler', badge: 'badge-red' },
+};
+
+function VerdictBadge({ result }: { result?: TrainingResult }) {
+  if (!result) return null;
+  return (
+    <span className={clsx(VERDICTS[result.verdict].badge, 'shrink-0')}>
+      {VERDICTS[result.verdict].label}
+      {result.total > 0 && ` · ${Math.round((result.checked / result.total) * 100)} %`}
+    </span>
+  );
+}
+
+/**
+ * Mise en situation et actions attendues, pour mener puis débriefer l'exercice.
+ * Ouverte depuis un passage, elle permet d'enregistrer le résultat de l'apprenti (suivi des entraînements).
+ */
+function CaseModal({
+  kase,
+  sessionId,
+  series,
+  learner,
+  previous,
+  canEdit,
+  onClose,
+}: {
+  kase: PracticalCase;
+  sessionId: string;
+  series: number;
+  learner?: Learner;
+  previous?: TrainingResult;
+  canEdit: boolean;
+  onClose: () => void;
+}) {
+  const { toast } = useFeedback();
   const [done, setDone] = useState<Record<number, boolean>>({});
+  const [verdict, setVerdict] = useState<TrainingVerdict | null>(previous?.verdict ?? null);
+  const [saving, setSaving] = useState(false);
+  const recordable = !!learner && canEdit;
+  const checked = kase.actions.filter((_, i) => done[i]).length;
+  useEffect(() => setVerdict(previous?.verdict ?? null), [previous?.verdict]);
+
+  const save = async () => {
+    if (!learner || !verdict) return;
+    setSaving(true);
+    try {
+      const result: TrainingResult = {
+        id: `${series}-${learner.id}`,
+        learnerId: learner.id,
+        caseId: kase.id,
+        caseTitle: `${kase.number ? `n° ${kase.number} – ` : ''}${kase.title}`,
+        series,
+        checked,
+        total: kase.actions.length,
+        verdict,
+        at: Date.now(),
+      };
+      await setDoc(doc(db, 'sessions', sessionId, 'trainingResults', result.id), result);
+      toast(`Résultat enregistré pour ${learner.firstName}`);
+      onClose();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <Modal
       open
@@ -366,9 +462,15 @@ function CaseModal({ kase, onClose }: { kase: PracticalCase; onClose: () => void
           <Link to={`/cas/${kase.id}`} target="_blank" className="btn-ghost">
             <ExternalLink className="h-4 w-4" /> Fiche complète
           </Link>
-          <button className="btn-primary" onClick={onClose}>
-            Fermer
-          </button>
+          {recordable ? (
+            <button className="btn-primary" disabled={!verdict || saving} onClick={save}>
+              Enregistrer le résultat
+            </button>
+          ) : (
+            <button className="btn-primary" onClick={onClose}>
+              Fermer
+            </button>
+          )}
         </>
       }
     >
@@ -376,7 +478,9 @@ function CaseModal({ kase, onClose }: { kase: PracticalCase; onClose: () => void
       <CaseSheet kase={kase} compact />
       {kase.actions.length > 0 && (
         <div className="mt-5">
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-ink-muted">Actions attendues (pour le débriefing, rien n’est enregistré)</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-ink-muted">
+            Actions attendues {recordable ? `– cochez celles que ${learner!.firstName} a réalisées` : '(pour le débriefing)'}
+          </p>
           <ul className="space-y-1.5">
             {kase.actions.map((a, i) => (
               <li key={i}>
@@ -389,13 +493,44 @@ function CaseModal({ kase, onClose }: { kase: PracticalCase; onClose: () => void
           </ul>
         </div>
       )}
+      {recordable && (
+        <div className="mt-5 rounded-2xl bg-slate-50 p-4">
+          <p className="text-sm font-bold">
+            Résultat de l’entraînement de {learner!.firstName} {learner!.lastName}
+            {kase.actions.length > 0 && <span className="font-normal text-ink-muted"> · {checked}/{kase.actions.length} actions ({Math.round((checked / kase.actions.length) * 100)} %)</span>}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(Object.keys(VERDICTS) as TrainingVerdict[]).map((v) => (
+              <button key={v} type="button" onClick={() => setVerdict(v)} className={clsx('rounded-full border-2 px-3 py-1 text-sm font-semibold', verdict === v ? 'border-sst-600 bg-sst-600 text-white' : 'border-slate-200 bg-white')}>
+                {VERDICTS[v].label}
+              </button>
+            ))}
+          </div>
+          {previous && (
+            <p className="mt-2 text-xs text-ink-muted">
+              Déjà enregistré : {VERDICTS[previous.verdict].label}
+              {previous.total > 0 && ` (${previous.checked}/${previous.total} actions)`} – un nouvel enregistrement le remplace.
+            </p>
+          )}
+          <p className="mt-2 text-xs text-ink-muted">Sans effet sur la certification : visible dans l’onglet « Suivi » de la session.</p>
+        </div>
+      )}
     </Modal>
   );
 }
 
-/** QR code des simulations à jouer seul sur téléphone, avec le métier et les situations déjà vues. */
-function SimulationsQr({ tradeId, excluded, onClose }: { tradeId: string; excluded: string[]; onClose: () => void }) {
-  const q = new URLSearchParams({ metier: tradeId, ...(excluded.length ? { exclure: excluded.join(',') } : {}) });
+/** QR code des simulations à jouer seul sur téléphone, avec le métier, les situations déjà vues et le code de la session. */
+function SimulationsQr({ session, learners, ownerId, excluded, onClose }: { session: Session; learners: Learner[]; ownerId: string; excluded: string[]; onClose: () => void }) {
+  const { toast } = useFeedback();
+  const [code, setCode] = useState<string | null>(session.simCode ?? null);
+  useEffect(() => {
+    // met à jour la liste des apprentis à chaque ouverture (nouveaux inscrits, absents)
+    ensureSimAccess(session, learners, ownerId)
+      .then(setCode)
+      .catch((err) => toast(errorMessage(err), 'error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const q = new URLSearchParams({ ...(code ? { s: code } : {}), metier: session.tradeId, ...(excluded.length ? { exclure: excluded.join(',') } : {}) });
   const url = `${window.location.origin}/simulations?${q}`;
   return (
     <Modal
@@ -415,11 +550,16 @@ function SimulationsQr({ tradeId, excluded, onClose }: { tradeId: string; exclud
       }
     >
       <div className="flex flex-col items-center gap-3 text-center">
-        <QrCode value={url} label="QR code des simulations" className="h-[min(50vh,70vw)] w-[min(50vh,70vw)]" />
+        {code ? (
+          <QrCode value={url} label="QR code des simulations" className="h-[min(50vh,70vw)] w-[min(50vh,70vw)]" />
+        ) : (
+          <div className="flex h-[min(50vh,70vw)] w-[min(50vh,70vw)] items-center justify-center text-sm text-ink-muted">Préparation du lien…</div>
+        )}
         <p className="text-sm text-ink-soft">
           Les apprentis scannent le QR code : sans compte, ils jouent des interventions à choix (protéger, examiner, alerter, secourir) et voient
           à chaque fois si leur décision aide ou aggrave l’état de la victime. Seules les situations déjà vues sont proposées.
         </p>
+        <p className="text-sm font-semibold text-sst-800">Chacun choisit son nom au début : ses scores arrivent dans l’onglet « Suivi » de la session.</p>
         <p className="break-all text-xs text-ink-muted">{url}</p>
       </div>
     </Modal>

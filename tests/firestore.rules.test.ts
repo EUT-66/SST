@@ -153,3 +153,34 @@ describe('QCM à distance', () => {
     await assertFails(getDoc(doc(anon(), 'sessions', 's1')));
   });
 });
+
+describe('simulations sur téléphone', () => {
+  beforeEach(async () => {
+    await seedUser('f1', 'formateur');
+    await seedUser('f2', 'formateur');
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'publicSims', 'SIM1234'), { ownerId: 'f1', open: true, learnerIds: ['l1', 'l2'], learners: [] });
+    });
+  });
+  const anon = (uid = 'anon1') => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } } as never).firestore();
+  const result = { learnerId: 'l1', label: 'A', uid: 'anon1', scenarioId: 's', scenarioTitle: 'S', score: 80, outcome: 'sauve', version: '2d', finishedAt: 1 };
+
+  it('un apprenti dépose ses scores, ajoute son analyse, mais ne lit pas ceux des autres', async () => {
+    const a = anon();
+    await assertSucceeds(getDoc(doc(a, 'publicSims', 'SIM1234')));
+    await assertSucceeds(setDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r1'), result));
+    await assertSucceeds(updateDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r1'), { analysisOk: 3, analysisTotal: 4 }));
+    await assertFails(updateDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r1'), { score: 100 }));
+    await assertFails(updateDoc(doc(anon('anon2'), 'publicSims', 'SIM1234', 'results', 'r1'), { analysisOk: 4 }));
+    await assertFails(setDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r2'), { ...result, learnerId: 'zz' }));
+    await assertFails(setDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r3'), { ...result, score: 150 }));
+    await assertFails(setDoc(doc(a, 'publicSims', 'SIM1234', 'results', 'r4'), { ...result, uid: 'autre' }));
+    await assertFails(getDocs(collection(a, 'publicSims', 'SIM1234', 'results')));
+    await assertSucceeds(getDocs(collection(user('f1'), 'publicSims', 'SIM1234', 'results')));
+    await assertFails(getDocs(collection(user('f2'), 'publicSims', 'SIM1234', 'results')));
+  });
+  it('plus aucun score une fois l’accès fermé', async () => {
+    await updateDoc(doc(user('f1'), 'publicSims', 'SIM1234'), { open: false });
+    await assertFails(setDoc(doc(anon(), 'publicSims', 'SIM1234', 'results', 'r5'), result));
+  });
+});

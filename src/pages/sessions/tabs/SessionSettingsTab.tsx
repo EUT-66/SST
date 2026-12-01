@@ -59,6 +59,8 @@ export default function SessionSettingsTab({ session, learners, evaluations, rea
           batch.update(doc(db, 'publicRuns', run.code), { open: false });
         }
       });
+      // plus aucun score de simulation une fois la session clôturée
+      if (session.simCode) batch.update(doc(db, 'publicSims', session.simCode), { open: false });
       await batch.commit();
       toast('Session clôturée');
     } catch (err) {
@@ -75,7 +77,7 @@ export default function SessionSettingsTab({ session, learners, evaluations, rea
     });
     if (!ok) return;
     try {
-      for (const sub of ['learners', 'evaluations', 'runs', 'training']) {
+      for (const sub of ['learners', 'evaluations', 'runs', 'training', 'trainingResults']) {
         const snap = await getDocs(collection(db, 'sessions', session.id, sub));
         for (let i = 0; i < snap.docs.length; i += 400) {
           const batch = writeBatch(db);
@@ -86,6 +88,15 @@ export default function SessionSettingsTab({ session, learners, evaluations, rea
           });
           await batch.commit();
         }
+      }
+      if (session.simCode) {
+        const sims = await getDocs(collection(db, 'publicSims', session.simCode, 'results'));
+        for (let i = 0; i < sims.docs.length; i += 400) {
+          const batch = writeBatch(db);
+          sims.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await deleteDoc(doc(db, 'publicSims', session.simCode)).catch(() => undefined);
       }
       await deleteDoc(doc(db, 'sessions', session.id));
       toast('Session supprimée');

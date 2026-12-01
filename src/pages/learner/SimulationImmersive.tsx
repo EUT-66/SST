@@ -163,7 +163,7 @@ export default function SimulationImmersive() {
       {ending && (
         <div className="absolute inset-x-0 bottom-0 max-h-[58vh] overflow-y-auto landscape:inset-y-2 landscape:left-auto landscape:right-2 landscape:max-h-none landscape:w-[26rem]">
           <div className="mx-auto max-w-2xl rounded-t-3xl bg-white/95 p-4 shadow-2xl backdrop-blur landscape:rounded-3xl">
-            <Ending scenarioId={scenario.id} play={play} outcome={ending.outcome} title={ending.title} text={ending.text} onRestart={() => setPlay(startPlay(scenario))} back={back} />
+            <Ending scenarioId={scenario.id} play={play} outcome={ending.outcome} title={ending.title} text={ending.text} onRestart={() => setPlay(startPlay(scenario))} back={back} version="3d" />
           </div>
         </div>
       )}
