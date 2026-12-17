@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths de la queue d'aronde</title>
+<meta name="claude:search" content="Cours de mathématiques appliquées pour élèves ébénistes sur l'assemblage à queue d'aronde : pente en rapport 1:6 ou 1:8, angle et tangente, réglage de la fausse équerre, répartition des queues, division d'une largeur par Thalès, surface de collage. Un simulateur interactif dessine l'assemblage et calcule les cotes. Exercices corrigés à la fin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100b);--ink:light-dark(#1d140d,#f1e6d6);--soft:light-dark(#6b5848,#b9a690);
+--panel:light-dark(#f6efe4,#221810);--line:light-dark(#e2d5c2,#3a2a1d);
+--walnut:#3a2416;--walnut2:#5a3820;--maple:#e9c88f;--maple2:#d7ad6a;--acc:#e8412c;--accSoft:light-dark(#fde3de,#4a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,56px)}
+h2{font-size:clamp(30px,4vw,42px)}
+h3{font-size:24px;margin-top:1.2em}
+p{max-width:68ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--walnut);color:#f6ead8}
+.hero p{color:#e2cfb4}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+#draw{width:100%;height:auto;display:block;background:#2c1a0f;border-radius:6px}
+.ctl{display:grid;gap:10px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;color:#f0dfc6}
+.ctl output{font-weight:700;color:#fff}
+input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}
+input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;margin-top:18px;background:#5a3820;border-radius:6px;overflow:hidden}
+.res div{background:#2c1a0f;padding:10px 12px}
+.res b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;color:#fff}
+.res span{font-size:13px;color:#cdb898}
+.res .k b{color:#ffb3a6}
+#warn{color:#ffb3a6;font-weight:600;min-height:1.5em;margin:.6em 0 0}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:20px;font-size:15px;font-weight:600}
+nav.scroll a:hover{background:var(--line)}
+.scroll{overflow-x:auto}
+section:nth-of-type(even){background:var(--panel)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.f{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:600;background:var(--accSoft);padding:10px 16px;border-radius:6px;display:inline-block;margin:.3em 0}
+.f i{font-style:normal;color:var(--acc)}
+.rule{border-left:4px solid var(--acc);padding:4px 0 4px 14px;margin:1em 0;font-weight:600}
+svg text{font-family:"Source Sans 3",sans-serif}
+svg.fig{width:100%;height:auto;display:block}
+.bars{display:grid;gap:8px;margin:1em 0}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.bar .t{height:26px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--maple2)}
+.bar.hl .t i{background:var(--acc)}
+.bar b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.bar small{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;margin:1em 0}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:15px;color:var(--soft)}
+ol.steps{padding-left:1.3em}ol.steps li{margin:.4em 0}
+details{background:var(--bg);border:1px solid var(--line);border-radius:6px;margin:.8em 0}
+section:nth-of-type(odd) details{background:var(--panel)}
+summary{cursor:pointer;padding:12px 16px;font-weight:700;min-height:44px}
+details>div{padding:0 16px 14px}
+.ex{border-top:1px solid var(--line);padding-top:12px;margin-top:22px}
+.ex h3{margin-top:0}
+.note{font-size:15px;color:var(--soft)}
+.prog{display:grid;gap:6px}
+.prog div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prog b{font-family:"Barlow Condensed",sans-serif;font-size:22px;color:var(--acc)}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="in grid">
+<div>
+<h1>La queue d'aronde : une pente, un angle, des cotes</h1>
+<p>Tout l'assemblage tient dans un petit triangle rectangle : 1 de côté pour 6 (ou 8) de long. Bougez les réglages, le dessin et les cotes se recalculent.</p>
+<svg id="draw" viewBox="0 0 600 300" role="img" aria-label="Vue de face d'un assemblage à queues d'aronde traversantes"></svg>
+<p id="warn" role="status"></p>
+</div>
+<div>
+<div class="ctl">
+<label for="L">Largeur de la planche L <output id="oL"></output><input type="range" id="L" min="80" max="400" step="5" value="180"></label>
+<label for="e">Épaisseur des planches e <output id="oe"></output><input type="range" id="e" min="10" max="40" step="1" value="20"></label>
+<label for="n">Nombre de queues n <output id="on"></output><input type="range" id="n" min="1" max="8" step="1" value="4"></label>
+<label for="k">Pente 1 : k <output id="ok"></output><input type="range" id="k" min="4" max="10" step="1" value="6"></label>
+<label for="t">Tenon, partie étroite t <output id="ot"></output><input type="range" id="t" min="3" max="30" step="1" value="8"></label>
+<label for="d">Demi-tenon de rive d <output id="od"></output><input type="range" id="d" min="3" max="30" step="1" value="10"></label>
+</div>
+<div class="res">
+<div class="k"><b id="rA"></b><span>angle α</span></div>
+<div><b id="rQ"></b><span>queue, grand côté Q</span></div>
+<div><b id="rq"></b><span>queue, petit côté q</span></div>
+<div><b id="rT"></b><span>tenon, grand côté</span></div>
+<div><b id="rF"></b><span>longueur d'un flanc</span></div>
+<div><b id="rS"></b><span>surface de collage des flancs</span></div>
+</div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#vocabulaire">Vocabulaire</a><a href="#pente">Pente</a><a href="#angle">Angle et tangente</a><a href="#equerre">Fausse équerre</a><a href="#repartition">Répartition</a><a href="#thales">Thalès</a><a href="#collage">Collage</a><a href="#exercices">Exercices</a><a href="#seance">Déroulé</a>
+</nav>
+
+<section class="band" id="vocabulaire"><div class="in two">
+<div>
+<h2>Deux pièces, un trapèze qui ne peut pas ressortir</h2>
+<p>La <b>queue</b> est en forme de trapèze isocèle : large au bout de la planche, plus étroite à la <b>ligne d'épaisseur</b> (tracée au trusquin à la distance e du bout). Les <b>tenons</b> de l'autre planche remplissent les vides : ce sont des trapèzes inversés.</p>
+<p>Une fois collé, l'assemblage ne peut se démonter que dans un seul sens : on ne peut pas tirer la queue vers l'extérieur, c'est le trapèze qui bloque.</p>
+<p>Trois familles : <b>traversantes</b> (visibles des deux côtés, celles du simulateur), <b>à recouvrement</b> ou « perdues » (façade de tiroir, invisibles de face), <b>cachées</b> (à onglet). Les calculs de ce cours sont les mêmes pour les trois.</p>
+</div>
+<svg class="fig" viewBox="0 0 360 260" role="img" aria-label="Une queue en trapèze avec ses cotes Q, q, e et l'angle alpha">
+<rect x="40" y="150" width="280" height="90" fill="var(--maple)"/>
+<polygon points="110,60 250,60 230,150 130,150" fill="var(--maple)" stroke="var(--walnut)" stroke-width="2"/>
+<line x1="40" y1="150" x2="320" y2="150" stroke="var(--walnut)" stroke-dasharray="6 4" stroke-width="1.5"/>
+<text x="324" y="146" font-size="13" fill="currentColor" text-anchor="end">ligne d'épaisseur</text>
+<line x1="110" y1="42" x2="250" y2="42" stroke="var(--acc)" stroke-width="2"/><text x="180" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="var(--acc)">Q (grand côté)</text>
+<text x="180" y="175" text-anchor="middle" font-size="16" font-weight="700" fill="var(--walnut)">q (petit côté)</text>
+<line x1="85" y1="60" x2="85" y2="150" stroke="currentColor" stroke-width="1.5"/><text x="78" y="110" text-anchor="end" font-size="16" font-weight="700" fill="currentColor">e</text>
+<line x1="250" y1="60" x2="250" y2="150" stroke="var(--acc)" stroke-dasharray="3 3"/>
+<path d="M250 120 A30 30 0 0 1 242 119" fill="none" stroke="var(--acc)" stroke-width="2"/>
+<text x="256" y="128" font-size="16" font-weight="700" fill="var(--acc)">α</text>
+<text x="180" y="215" text-anchor="middle" font-size="14" fill="var(--walnut)">planche à queues</text>
+</svg>
+</div></section>
+
+<section class="band" id="pente"><div class="in two">
+<div>
+<h2>La pente est un rapport : 1 pour 6, 1 pour 8</h2>
+<p>Les ébénistes donnent l'inclinaison des flancs sous forme de <b>rapport</b> : « 1 : 6 » veut dire que le flanc se décale de <b>1</b> unité sur le côté quand on avance de <b>6</b> unités dans la longueur.</p>
+<div class="f">pente = décalage ÷ longueur = <i>1 / k</i></div>
+<p>C'est de la <b>proportionnalité</b> : sur une épaisseur e, le flanc se décale de e/k. Pour e = 24 mm en 1 : 6, le décalage vaut 24 ÷ 6 = <b>4 mm</b> de chaque côté de la queue.</p>
+<p class="rule">Usage courant : 1 : 6 pour les résineux et bois tendres, 1 : 8 pour les bois durs (chêne, noyer…). C'est une convention d'atelier, pas une loi.</p>
+<p><b>Pourquoi ni trop, ni trop peu ?</b> Trop faible (1 : 10), le trapèze ressemble à un rectangle et bloque mal. Trop forte (1 : 4), les coins des queues deviennent du <b>fil court</b> : des fibres coupées en biais qui éclatent.</p>
+</div>
+<div>
+<h3>Rapport et angle correspondant</h3>
+<div class="bars" id="bars"></div>
+<p class="note">Longueur des barres proportionnelle à l'angle.</p>
+</div>
+</div></section>
+
+<section class="band" id="angle"><div class="in two">
+<svg class="fig" viewBox="0 0 380 230" role="img" aria-label="Triangle rectangle de côtés 6 et 1, angle alpha">
+<polygon points="40,190 340,190 340,140" fill="var(--maple)" stroke="var(--walnut)" stroke-width="2"/>
+<rect x="326" y="176" width="14" height="14" fill="none" stroke="var(--walnut)"/>
+<text x="190" y="216" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">côté adjacent : 6</text>
+<text x="350" y="172" font-size="18" font-weight="700" fill="currentColor">1</text>
+<text x="120" y="160" font-size="16" fill="currentColor" transform="rotate(-9.46 120 160)">hypoténuse ≈ 6,08</text>
+<path d="M110 190 A70 70 0 0 0 109 178.5" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<text x="118" y="184" font-size="20" font-weight="700" fill="var(--acc)">α</text>
+<text x="346" y="122" font-size="14" text-anchor="end" fill="var(--soft)">côté opposé</text>
+</svg>
+<div>
+<h2>Du rapport à l'angle : la tangente</h2>
+<p>Le décalage 1 et la longueur 6 sont les deux côtés de l'angle droit d'un triangle rectangle. Dans ce triangle :</p>
+<div class="f">tan α = opposé ÷ adjacent = <i>1 / k</i></div>
+<p>On retrouve l'angle à la calculatrice avec la touche <b>tan⁻¹</b> (ou <b>Arctan</b>), en mode <b>degrés</b> :</p>
+<div class="f">α = tan⁻¹(1 ÷ 6) ≈ <i>9,46°</i></div>
+<p>Et dans l'autre sens, si un plan donne un angle : k = 1 ÷ tan α. Pour 10° : 1 ÷ tan 10° ≈ 5,67, soit à peu près du 1 : 6.</p>
+<p class="note">Attention : l'angle mesuré par rapport à la rive (le chant) de la planche est le complémentaire, 90° − 9,46° = 80,54°. Vérifier toujours de quel côté on mesure.</p>
+</div>
+</div></section>
+
+<section class="band" id="equerre"><div class="in two">
+<div>
+<h2>Régler la fausse équerre sans rapporteur</h2>
+<p>À l'atelier, on ne mesure pas 9,46° : on trace le triangle et on y cale la fausse équerre (sauterelle).</p>
+<ol class="steps">
+<li>Sur une chute bien dressée, tracer une ligne d'équerre au chant.</li>
+<li>Reporter <b>60 mm</b> sur le chant (6 fois 10 mm).</li>
+<li>À cette distance, reporter <b>10 mm</b> perpendiculairement (1 fois 10 mm).</li>
+<li>Relier le départ à ce point : c'est la pente 1 : 6. Bloquer la fausse équerre dessus.</li>
+</ol>
+<p>On multiplie les deux côtés par 10 pour gagner en précision : le rapport ne change pas (60/10 = 6/1), c'est un <b>agrandissement</b>.</p>
+<p><b>Contrôle par Pythagore :</b> le trait tracé doit mesurer √(60² + 10²) = √3 700 ≈ <b>60,8 mm</b>.</p>
+</div>
+<svg class="fig" viewBox="0 0 380 200" role="img" aria-label="Chute de bois avec triangle de 60 par 10 millimètres et fausse équerre">
+<rect x="20" y="40" width="340" height="130" fill="var(--maple)"/>
+<line x1="60" y1="40" x2="60" y2="170" stroke="var(--walnut)" stroke-width="1.5"/>
+<line x1="60" y1="150" x2="330" y2="150" stroke="var(--walnut)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<line x1="330" y1="150" x2="330" y2="105" stroke="var(--walnut)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<line x1="60" y1="150" x2="330" y2="105" stroke="var(--acc)" stroke-width="3"/>
+<text x="195" y="166" text-anchor="middle" font-size="15" font-weight="700" fill="var(--walnut)">60 mm</text>
+<text x="337" y="132" font-size="15" font-weight="700" fill="var(--walnut)">10</text>
+<polygon points="66,130 300,91 302,103 68,142" fill="#9aa3ab"/>
+<rect x="28" y="124" width="44" height="22" rx="3" fill="var(--walnut2)" transform="rotate(-9.46 50 135)"/>
+<text x="190" y="28" text-anchor="middle" font-size="14" fill="currentColor">fausse équerre calée sur le trait</text>
+</svg>
+</div></section>
+
+<section class="band" id="repartition"><div class="in">
+<h2>Répartir les queues : une équation du premier degré</h2>
+<div class="two">
+<div>
+<p>On mesure tout <b>au bout de la planche à queues</b> (en haut sur le dessin). La largeur L se partage en :</p>
+<ul>
+<li>2 demi-tenons de rive, de largeur <b>d</b> ;</li>
+<li><b>n</b> queues, de grand côté <b>Q</b> (l'inconnue) ;</li>
+<li><b>n − 1</b> tenons, de petit côté <b>t</b>.</li>
+</ul>
+<div class="f">L = 2d + n·Q + (n − 1)·t</div>
+<p>On isole Q :</p>
+<div class="f">Q = <i>[L − 2d − (n − 1)·t] ÷ n</i></div>
+</div>
+<div>
+<p>Ensuite, chaque flanc se décale de <b>s = e ÷ k</b> sur l'épaisseur :</p>
+<table>
+<thead><tr><th>Pièce</th><th>Au bout</th><th>À la ligne d'épaisseur</th></tr></thead>
+<tbody>
+<tr><td>Queue</td><td>Q</td><td>q = Q − 2s</td></tr>
+<tr><td>Tenon</td><td>t</td><td>t + 2s</td></tr>
+<tr><td>Demi-tenon</td><td>d</td><td>d + s</td></tr>
+</tbody></table>
+<p><b>Exemple</b> (réglages par défaut) : L = 180, d = 10, n = 4, t = 8, e = 20, 1 : 6.<br>
+Q = (180 − 20 − 24) ÷ 4 = <b>34 mm</b> ; s = 20 ÷ 6 ≈ 3,33 mm ; q ≈ 34 − 6,67 = <b>27,3 mm</b> ; tenon côté large ≈ <b>14,7 mm</b>.</p>
+<p><b>Vérification :</b> à la ligne d'épaisseur, 2 × 13,33 + 4 × 27,33 + 3 × 14,67 = 180. La largeur se conserve, comme il se doit.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="thales"><div class="in two">
+<svg class="fig" viewBox="0 0 380 260" role="img" aria-label="Règle posée en diagonale sur une planche pour la diviser en parts égales">
+<rect x="40" y="30" width="250" height="210" fill="var(--maple)"/>
+<g id="th"></g>
+<text x="165" y="22" text-anchor="middle" font-size="14" fill="currentColor">largeur L = 230 mm</text>
+<text x="300" y="140" font-size="14" fill="currentColor">réglet incliné</text>
+<text x="300" y="158" font-size="14" fill="currentColor">0 → 280 mm</text>
+</svg>
+<div>
+<h2>Diviser une largeur en parts égales : Thalès à l'établi</h2>
+<p>Problème : diviser une planche de 230 mm en 7 parts. 230 ÷ 7 ≈ 32,857… impossible à reporter au réglet.</p>
+<ol class="steps">
+<li>Choisir un nombre facile, multiple de 7 et plus grand que 230 : <b>280</b> (7 × 40).</li>
+<li>Poser le réglet <b>en biais</b>, le 0 sur une rive, le 280 sur l'autre.</li>
+<li>Pointer à 40, 80, 120… 240 mm.</li>
+<li>Tirer des parallèles aux rives par ces points : la largeur est divisée en 7.</li>
+</ol>
+<p>Pourquoi ça marche ? Les parallèles coupent deux droites (la rive et le réglet) en segments <b>proportionnels</b> : c'est le théorème de Thalès. Chaque part vaut 40 × 230/280 ≈ 32,86 mm sans jamais lire ce nombre.</p>
+</div>
+</div></section>
+
+<section class="band" id="collage"><div class="in two">
+<div>
+<h2>Surface de collage : le cosinus</h2>
+<p>La colle travaille surtout sur les <b>flancs</b> inclinés (fil de bois contre fil de bois). Un flanc est un peu plus long que l'épaisseur e, puisqu'il est penché :</p>
+<div class="f">longueur du flanc = <i>e ÷ cos α</i></div>
+<p>Sa surface est un rectangle : longueur du flanc × épaisseur de la planche à queues. Chaque queue a 2 flancs, donc pour n queues (planches de même épaisseur e) :</p>
+<div class="f">S = 2n × e × (e ÷ cos α)</div>
+<p><b>Exemple :</b> e = 20 mm, 1 : 6, n = 4. Flanc = 20 ÷ cos 9,46° ≈ 20,28 mm. S ≈ 8 × 20 × 20,28 ≈ <b>3 244 mm²</b>, soit environ 32 cm².</p>
+<p class="note">Le gain dû à l'inclinaison est faible (1,4 % en 1 : 6) : ce n'est pas la pente qui fait la solidité, c'est le blocage mécanique et le nombre de queues.</p>
+</div>
+<div>
+<h3>Ce qu'il faut retenir</h3>
+<table>
+<thead><tr><th>On connaît</th><th>On cherche</th><th>Outil</th></tr></thead>
+<tbody>
+<tr><td>pente 1 : k</td><td>angle α</td><td>α = tan⁻¹(1/k)</td></tr>
+<tr><td>angle α</td><td>pente</td><td>k = 1 ÷ tan α</td></tr>
+<tr><td>e et k</td><td>décalage s</td><td>s = e ÷ k</td></tr>
+<tr><td>L, n, t, d</td><td>queue Q</td><td>équation du 1<sup>er</sup> degré</td></tr>
+<tr><td>L, nombre de parts</td><td>repères</td><td>Thalès</td></tr>
+<tr><td>e et α</td><td>flanc</td><td>e ÷ cos α</td></tr>
+<tr><td>deux côtés</td><td>hypoténuse</td><td>Pythagore</td></tr>
+</tbody></table>
+</div>
+</div></section>
+
+<section class="band" id="exercices"><div class="in">
+<h2>Exercices corrigés</h2>
+<p>Calculatrice en mode degrés. Arrondir au centième de degré et au dixième de millimètre.</p>
+<div class="ex"><h3>1. De la pente à l'angle</h3>
+<p>Un tiroir en merisier est tracé en 1 : 7. Calculer l'angle α des flancs avec la verticale, puis l'angle avec la rive.</p>
+<details><summary>Corrigé</summary><div><p>α = tan⁻¹(1/7) ≈ <b>8,13°</b>. Avec la rive : 90 − 8,13 = <b>81,87°</b>.</p></div></details></div>
+
+<div class="ex"><h3>2. De l'angle à la pente</h3>
+<p>Un plan ancien indique « queues à 10° ». À quel rapport 1 : k cela correspond-il ? De quelle valeur usuelle est-ce le plus proche ?</p>
+<details><summary>Corrigé</summary><div><p>k = 1 ÷ tan 10° ≈ 1 ÷ 0,1763 ≈ <b>5,67</b>. Soit 1 : 5,7, le plus proche de <b>1 : 6</b>.</p></div></details></div>
+
+<div class="ex"><h3>3. Répartition d'une façade de tiroir</h3>
+<p>Côté de tiroir : L = 150 mm, e = 18 mm, bois dur (1 : 8). On veut 3 queues, des tenons de 6 mm au plus étroit et des demi-tenons de 8 mm.<br>a) Calculer Q. b) Calculer le décalage s, puis q. c) Calculer le côté large des tenons.</p>
+<details><summary>Corrigé</summary><div>
+<p>a) Q = (150 − 2×8 − 2×6) ÷ 3 = 122 ÷ 3 ≈ <b>40,7 mm</b>.</p>
+<p>b) s = 18 ÷ 8 = <b>2,25 mm</b> ; q = 40,67 − 2 × 2,25 ≈ <b>36,2 mm</b>.</p>
+<p>c) 6 + 2 × 2,25 = <b>10,5 mm</b>.</p>
+<p>Contrôle : à la ligne d'épaisseur, 2 × 10,25 + 3 × 36,17 + 2 × 10,5 = 150. Vérifiez dans le simulateur (L 150, e 18, n 3, k 8, t 6, d 8).</p></div></details></div>
+
+<div class="ex"><h3>4. Thalès à l'établi</h3>
+<p>Diviser une planche de 175 mm en 6 parts égales avec un réglet. Quelle longueur de réglet choisir et où faire les repères ? Combien mesure une part ?</p>
+<details><summary>Corrigé</summary><div><p>Un multiple de 6 supérieur à 175 : par exemple <b>180 mm</b> (6 × 30). Repères à 30, 60, 90, 120, 150. Une part = 175 ÷ 6 ≈ <b>29,2 mm</b>. (240 = 6 × 40 marche aussi, avec un réglet plus incliné.)</p></div></details></div>
+
+<div class="ex"><h3>5. Fausse équerre et Pythagore</h3>
+<p>Pour régler une pente 1 : 8, on trace 80 mm le long du chant et 10 mm en travers. Quelle doit être la longueur du trait oblique ? Quel angle obtient-on ?</p>
+<details><summary>Corrigé</summary><div><p>√(80² + 10²) = √6 500 ≈ <b>80,6 mm</b>. α = tan⁻¹(10/80) ≈ <b>7,13°</b>.</p></div></details></div>
+
+<div class="ex"><h3>6. Surface de collage</h3>
+<p>Caisson en planches de 22 mm, 5 queues en 1 : 6. Calculer la longueur d'un flanc puis la surface totale de collage des flancs, en cm².</p>
+<details><summary>Corrigé</summary><div><p>Flanc = 22 ÷ cos 9,46° ≈ 22 ÷ 0,9864 ≈ <b>22,3 mm</b>. S = 2 × 5 × 22 × 22,30 ≈ <b>4 907 mm²</b> ≈ <b>49,1 cm²</b>.</p></div></details></div>
+
+<div class="ex"><h3>7. Pour aller plus loin</h3>
+<p>Avec L = 200 mm, d = 10 mm et t = 8 mm, quel est le plus grand nombre de queues possible si l'on veut Q ≥ 20 mm ? (Écrire et résoudre une inéquation.)</p>
+<details><summary>Corrigé</summary><div><p>Q = (200 − 20 − 8(n − 1)) ÷ n = (188 − 8n) ÷ n ≥ 20 ⇔ 188 − 8n ≥ 20n ⇔ 28n ≤ 188 ⇔ n ≤ 6,71. Donc <b>6 queues</b> au maximum (Q ≈ 23,3 mm).</p></div></details></div>
+</div></section>
+
+<section class="band" id="seance"><div class="in">
+<h2>Déroulé proposé pour une séance de 2 h</h2>
+<div class="prog">
+<div><b>10 min</b><span>Accroche : montrer un vrai tiroir assemblé, demander « pourquoi il ne se démonte pas ? ». Vocabulaire (queue, tenon, ligne d'épaisseur).</span></div>
+<div><b>20 min</b><span>Pente et proportionnalité : passer de 1 : 6 au décalage pour différentes épaisseurs (tableau de proportionnalité).</span></div>
+<div><b>25 min</b><span>Tangente : triangle rectangle, tan⁻¹ à la calculatrice, exercices 1 et 2. Réglage de la fausse équerre et contrôle par Pythagore (ex. 5).</span></div>
+<div><b>30 min</b><span>Répartition des queues : mise en équation, exemple au tableau, exercice 3, vérification dans le simulateur.</span></div>
+<div><b>20 min</b><span>Thalès : démonstration avec un vrai réglet sur une planche, exercice 4.</span></div>
+<div><b>15 min</b><span>Cosinus et surface de collage (ex. 6) ; ex. 7 pour les plus rapides. Bilan avec le tableau « ce qu'il faut retenir ».</span></div>
+</div>
+<p class="note">Niveau visé : CAP ou bac pro menuiserie-ébénisterie. Pour un CAP, on peut laisser de côté tangente et cosinus et travailler uniquement en rapport et en tracé.</p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const ids=['L','e','n','k','t','d'];
+const svg=$('draw');
+const f1=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:1});
+const f2=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:2});
+
+function draw(){
+  const v={};ids.forEach(i=>v[i]=+$(i).value);
+  const {L,e,n,k,t,d}=v;
+  $('oL').textContent=L+' mm';$('oe').textContent=e+' mm';$('on').textContent=n;
+  $('ok').textContent='1 : '+k;$('ot').textContent=t+' mm';$('od').textContent=d+' mm';
+  const s=e/k, Q=(L-2*d-(n-1)*t)/n, q=Q-2*s, a=Math.atan(1/k);
+  const flank=e/Math.cos(a), S=2*n*e*flank;
+  $('rA').textContent=f2(a*180/Math.PI)+'°';
+  $('rQ').textContent=f1(Q)+' mm';$('rq').textContent=f1(q)+' mm';
+  $('rT').textContent=f1(t+2*s)+' mm';$('rF').textContent=f1(flank)+' mm';
+  $('rS').textContent=f1(S/100)+' cm²';
+  let w='';
+  if(Q<=0)w='Impossible : les tenons et demi-tenons prennent déjà toute la largeur.';
+  else if(q<=2)w='Queues trop étroites à la ligne d\'épaisseur : réduisez n, t ou d.';
+  else if(q<e*0.5)w='Queues fines : fragiles au sciage, envisagez moins de queues.';
+  $('warn').textContent=w;
+
+  const W=svg.clientWidth||600;
+  const below=Math.max(30,e*1.6), top=46, sc=Math.min((W-60)/L,300/(e+below));
+  const H=Math.round(top+(e+below)*sc+16);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const ox=(W-L*sc)/2, oy=top, X=x=>ox+x*sc, Y=y=>oy+y*sc;
+  let g='';
+  // tail board below baseline and grain
+  g+=`<rect x="${X(0)}" y="${Y(e)}" width="${L*sc}" height="${below*sc}" fill="#e9c88f"/>`;
+  for(let i=1;i<10;i++){const x=X(L*i/10+Math.sin(i)*3);g+=`<line x1="${x}" y1="${Y(0)}" x2="${x+2}" y2="${Y(e+below)}" stroke="#d7ad6a" stroke-width="1"/>`}
+  // tenon board end grain strip
+  g+=`<rect x="${X(0)}" y="${Y(0)}" width="${L*sc}" height="${e*sc}" fill="#6b4326" stroke="#2a170b"/>`;
+  for(let r=1;r<4;r++)g+=`<line x1="${X(0)}" y1="${Y(e*r/4)}" x2="${X(L)}" y2="${Y(e*r/4)}" stroke="#7d5131" stroke-width="1"/>`;
+  if(Q>0&&q>0){
+    for(let i=0;i<n;i++){
+      const x0=d+i*(Q+t);
+      g+=`<polygon points="${X(x0)},${Y(0)} ${X(x0+Q)},${Y(0)} ${X(x0+Q-s)},${Y(e)} ${X(x0+s)},${Y(e)}" fill="#e9c88f" stroke="#2a170b" stroke-width="1.2"/>`;
+    }
+    // dims on first tail
+    const x0=d;
+    g+=`<line x1="${X(x0)}" y1="${Y(0)-14}" x2="${X(x0+Q)}" y2="${Y(0)-14}" stroke="#ff8a75" stroke-width="2"/>`;
+    g+=`<line x1="${X(x0)}" y1="${Y(0)-20}" x2="${X(x0)}" y2="${Y(0)-6}" stroke="#ff8a75"/><line x1="${X(x0+Q)}" y1="${Y(0)-20}" x2="${X(x0+Q)}" y2="${Y(0)-6}" stroke="#ff8a75"/>`;
+    g+=`<text x="${X(x0+Q/2)}" y="${Y(0)-22}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb3a6">Q ${f1(Q)}</text>`;
+    g+=`<text x="${X(x0+Q/2)}" y="${Y(e)+18}" text-anchor="middle" font-size="14" font-weight="700" fill="#3a2416">q ${f1(q)}</text>`;
+    // angle mark on right flank of first tail
+    const px=X(x0+Q-s),py=Y(e);
+    g+=`<line x1="${px}" y1="${py}" x2="${px}" y2="${Y(0)}" stroke="#ffb3a6" stroke-dasharray="3 3"/>`;
+    g+=`<text x="${X(x0+Q)+4}" y="${Y(e*0.55)}" font-size="14" font-weight="700" fill="#ffb3a6">α</text>`;
+  }
+  g+=`<line x1="${X(0)-8}" y1="${Y(e)}" x2="${X(L)+8}" y2="${Y(e)}" stroke="#2a170b" stroke-dasharray="5 4"/>`;
+  g+=`<text x="${X(0)-6}" y="${Y(e/2)+5}" text-anchor="end" font-size="14" font-weight="700" fill="#f6ead8">e</text>`;
+  g+=`<text x="${X(L/2)}" y="${Y(e+below)-8}" text-anchor="middle" font-size="13" fill="#5a3820">planche à queues — L = ${L} mm</text>`;
+  g+=`<text x="${X(L)}" y="${Y(0)-22}" text-anchor="end" font-size="13" fill="#e2cfb4">tenons (bois de bout)</text>`;
+  svg.innerHTML=g;
+}
+ids.forEach(i=>$(i).addEventListener('input',draw));
+const ro=new ResizeObserver(draw);ro.observe(svg);
+draw();
+
+// bars
+const rows=[4,5,6,7,8,10].map(k=>({k,a:Math.atan(1/k)*180/Math.PI}));
+$('bars').innerHTML=rows.map(r=>`<div class="bar${r.k===6||r.k===8?' hl':''}"><b>1 : ${r.k}</b><div class="t"><i style="width:${(r.a/15*100).toFixed(1)}%"></i></div><small>${f2(r.a)}°</small></div>`).join('');
+
+// Thalès figure
+let th='';
+const x1=40,x2=290,yA=230,yB=50, N=7;
+// ruler from (x1,yA) to (x2,yB)
+th+=`<line x1="${x1}" y1="${yA}" x2="${x2}" y2="${yB}" stroke="#9aa3ab" stroke-width="14" stroke-linecap="butt"/>`;
+for(let i=0;i<=N;i++){
+  const x=x1+(x2-x1)*i/N, y=yA+(yB-yA)*i/N;
+  if(i>0&&i<N)th+=`<line x1="${x}" y1="30" x2="${x}" y2="240" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  th+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--acc)"/>`;
+  if(i%2===0||i===N)th+=`<text x="${x+8}" y="${y+16}" font-size="12" fill="var(--walnut)">${i*40}</text>`;
+}
+$('th').innerHTML=th;
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
